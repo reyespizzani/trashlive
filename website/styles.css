@@ -1,0 +1,704 @@
+/* Jost (SIL OFL 1.1, see assets/jost-license.txt) */
+@font-face {
+  font-family: Jost;
+  src: url("assets/jost.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --navy: #141b2d;
+  --navy-deep: #0e1424;
+  --navy-ray: #1a2339;
+  --slate: #2c3a5c;
+  --slate-dark: #1e2943;
+  --cream: #f4ece1;
+  --cream-dark: #d8c9b3;
+  --brick: #d95d39;
+  --brick-mid: #c94c38;
+  --wine: #7a1e2c;
+  --gold: #e09f3e;
+  --gold-dark: #b8752a;
+  --soft: #c5c4c6;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  background: var(--navy);
+  color: var(--cream);
+  font: 500 17px/1.4 Jost, "Century Gothic", Futura, "Segoe UI", system-ui, sans-serif;
+}
+
+a {
+  color: inherit;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: 4px;
+}
+
+/* ---------------------------------------------------------------- layout */
+
+/* Phones and narrow windows: title, scene and downloads, one below the other */
+main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  text-align: center;
+}
+
+header,
+.downloads {
+  position: relative;
+  z-index: 1;
+}
+
+header {
+  padding: 32px 24px 20px;
+}
+
+.scene {
+  display: block;
+  flex: none;
+  height: clamp(270px, 42vh, 460px);
+  max-width: 82vw;
+  margin-top: auto;
+  overflow: visible;
+}
+
+/* The double rule of the app's poster */
+.downloads {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  padding: 30px 24px 32px;
+  background: var(--navy-deep);
+  border-top: 3px solid var(--gold);
+}
+
+.downloads::before {
+  content: "";
+  position: absolute;
+  inset: 3px 0 auto;
+  height: 1px;
+  background: var(--gold);
+}
+
+h1 {
+  font-size: clamp(42px, 13vw, 60px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  /* The last letter carries spacing too: this keeps the word centered. */
+  margin-right: -0.06em;
+  text-transform: uppercase;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--gold);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.github {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--cream);
+}
+
+.github svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.github:hover {
+  color: var(--gold);
+}
+
+.download {
+  width: 100%;
+  max-width: 330px;
+  margin: 0 auto;
+}
+
+.download p {
+  margin-top: 8px;
+  color: var(--soft);
+  font-size: 14px;
+}
+
+/* Cut corners, like the strawberry's facets */
+.button {
+  --cut: 11px;
+  display: block;
+  padding: 15px 18px;
+  background: var(--cream);
+  color: var(--navy);
+  font-size: 18px;
+  font-weight: 650;
+  text-align: center;
+  text-decoration: none;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  transition: background-color 0.12s, transform 0.08s;
+}
+
+.button:hover {
+  background: #fff;
+}
+
+.button:active {
+  transform: scale(1.02, 0.94);
+}
+
+/* clip-path would cut an outer outline */
+.button:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: -7px;
+}
+
+/* The visitor's system stands out; the other one steps back */
+[data-os] .button {
+  background: var(--slate);
+  color: var(--cream);
+}
+
+[data-os] .button:hover {
+  background: #3a4b75;
+}
+
+[data-os="windows"] #windows,
+[data-os="macos"] #macos {
+  background: var(--gold);
+  color: var(--navy);
+}
+
+[data-os="windows"] #windows:hover,
+[data-os="macos"] #macos:hover {
+  background: #efb558;
+}
+
+/* Wide windows: a single poster, with the text on both sides of the sun */
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: 1fr;
+    column-gap: clamp(24px, 3vw, 72px);
+    height: 100vh;
+    height: 100svh;
+    min-height: 520px;
+    /* The second value keeps the text close to the sun on ultrawide screens. */
+    padding: 0 max(clamp(32px, 4vw, 96px), 50vw - 95vh) 5vh;
+    text-align: left;
+  }
+
+  /* Ground of the poster */
+  main::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 5vh;
+    background: linear-gradient(var(--gold) 3px, transparent 3px 6px, var(--gold) 6px 7px, transparent 7px) var(--navy-deep);
+  }
+
+  header,
+  .downloads {
+    align-self: center;
+    margin-bottom: 26vh;
+  }
+
+  header {
+    padding: 0;
+  }
+
+  .scene {
+    align-self: end;
+    height: min(80vh, 50vw);
+    max-width: none;
+    margin: 0;
+  }
+
+  h1 {
+    font-size: clamp(36px, 4vw, 92px);
+  }
+
+  .meta {
+    justify-content: flex-start;
+    font-size: clamp(17px, 1.2vw, 24px);
+  }
+
+  .github svg {
+    width: 1.3em;
+    height: 1.3em;
+  }
+
+  .downloads {
+    justify-self: end;
+    width: min(100%, clamp(330px, 20vw, 460px));
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+
+  .downloads::before {
+    content: none;
+  }
+
+  .download {
+    max-width: none;
+  }
+
+  .button {
+    font-size: clamp(18px, 1.15vw, 26px);
+  }
+
+  .download p {
+    font-size: clamp(14px, 0.9vw, 20px);
+  }
+}
+
+/* ----------------------------------------------------------------- scene */
+
+.rays { fill: var(--navy-ray); }
+.sun { fill: var(--cream); }
+.ring { fill: none; stroke: var(--gold); stroke-width: 3; }
+.m-light { fill: var(--slate); }
+.m-dark { fill: var(--slate-dark); }
+.snow { fill: var(--cream); }
+.snow-dark { fill: var(--cream-dark); }
+
+.step { fill: var(--gold); }
+.block { fill: var(--cream); }
+.block-dark { fill: var(--cream-dark); }
+.motif-mark { fill: var(--brick-mid); }
+.fold-a { fill: var(--brick-mid); }
+.fold-b { fill: var(--wine); }
+.hole { fill: var(--cream); }
+.top { fill: #f0bd6a; }
+.front { fill: var(--gold); }
+.front-dark { fill: var(--gold-dark); }
+.shard-a { fill: var(--cream); }
+.shard-b { fill: var(--gold); }
+
+.flesh { fill: var(--brick); }
+.flesh-mid { fill: var(--brick-mid); }
+.flesh-dark { fill: var(--wine); }
+.seed, .white { fill: var(--cream); }
+.leaf { fill: var(--gold); }
+.leaf-dark,
+.stem { fill: var(--gold-dark); }
+.pupil, .effort { fill: var(--navy); }
+.boot, .hand { fill: var(--wine); }
+
+.limb,
+.brows {
+  fill: none;
+  stroke: var(--navy);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.brows {
+  stroke-width: 3.5;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+}
+
+/* `--h` is the height of the folded film. The platform and the strawberry are placed
+   from it. */
+.scene {
+  --h: 48;
+}
+
+/* Every joint rotates around (0, 0) of its own group, where the limb is attached. */
+.eye,
+.leaves,
+.squash,
+.thigh,
+.shin,
+.foot,
+.arm,
+.fore,
+.effort {
+  transform-origin: 0 0;
+}
+
+.film {
+  transform-origin: 180px 262px;
+}
+
+/* One 1.3 s cycle shared by every part.
+   0% highest point · 32% touches the platform · 45% maximum pressure · 60% takeoff.
+   From 32 to 60% the platform, the film and the strawberry use the same values and
+   curves, which is why they never come apart. The loop is the whole point of the page,
+   so like the app it runs even with reduced motion. */
+.ride { animation: hop 1.3s -0.416s infinite; }
+.plate { animation: plate 1.3s -0.416s infinite; }
+.film { animation: film 1.3s -0.416s infinite; }
+.base { animation: thud 1.3s -0.416s infinite; }
+.squash { animation: squash 1.3s -0.416s infinite; }
+.trunk { animation: crouch 1.3s -0.416s infinite; }
+.arm { animation: arm 1.3s -0.416s infinite; }
+.fore { animation: fore 1.3s -0.416s infinite; }
+.thigh { animation: thigh 1.3s -0.416s infinite; }
+.shin { animation: shin 1.3s -0.416s infinite; }
+.foot { animation: foot 1.3s -0.416s infinite; }
+.leaves { animation: leaves 1.3s -0.416s infinite; }
+.eye { animation: squint 1.3s -0.416s infinite; }
+.brows { animation: brows 1.3s -0.416s infinite; }
+.effort { animation: effort 1.3s -0.416s infinite; }
+.shards { animation: shards 1.3s -0.416s infinite; }
+
+@keyframes hop {
+  0% {
+    transform: translateY(calc(var(--h) * -1px - 50px));
+    animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33);
+  }
+  32% {
+    transform: translateY(calc(var(--h) * -1px));
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  42% {
+    transform: translateY(calc(var(--h) * -0.44px));
+    animation-timing-function: ease-in-out;
+  }
+  48% {
+    transform: translateY(calc(var(--h) * -0.38px));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+  60% {
+    transform: translateY(calc(var(--h) * -1.08px));
+    animation-timing-function: cubic-bezier(0.33, 0.67, 0.67, 1);
+  }
+  100% {
+    transform: translateY(calc(var(--h) * -1px - 50px));
+  }
+}
+
+@keyframes plate {
+  0%,
+  32%,
+  82%,
+  100% {
+    transform: translateY(calc(var(--h) * -1px));
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  42% {
+    transform: translateY(calc(var(--h) * -0.44px));
+    animation-timing-function: ease-in-out;
+  }
+  48% {
+    transform: translateY(calc(var(--h) * -0.38px));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+  60% {
+    transform: translateY(calc(var(--h) * -1.08px));
+    animation-timing-function: ease-in-out;
+  }
+  71% {
+    transform: translateY(calc(var(--h) * -0.95px));
+    animation-timing-function: ease-in-out;
+  }
+}
+
+@keyframes film {
+  0%,
+  32%,
+  82%,
+  100% {
+    transform: scaleY(calc(var(--h) / 48));
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  42% {
+    transform: scaleY(calc(var(--h) / 48 * 0.44));
+    animation-timing-function: ease-in-out;
+  }
+  48% {
+    transform: scaleY(calc(var(--h) / 48 * 0.38));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+  60% {
+    transform: scaleY(calc(var(--h) / 48 * 1.08));
+    animation-timing-function: ease-in-out;
+  }
+  71% {
+    transform: scaleY(calc(var(--h) / 48 * 0.95));
+    animation-timing-function: ease-in-out;
+  }
+}
+
+@keyframes thud {
+  0%,
+  34%,
+  48%,
+  100% {
+    transform: none;
+  }
+  39% {
+    transform: translateY(2px);
+  }
+}
+
+/* Stretches while falling and taking off, squashes on impact */
+@keyframes squash {
+  0%,
+  100% {
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  27% {
+    transform: scale(0.9, 1.12);
+  }
+  32% {
+    transform: scale(0.93, 1.08);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  42% {
+    transform: scale(1.24, 0.74);
+    animation-timing-function: ease-in-out;
+  }
+  48% {
+    transform: scale(1.27, 0.71);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+  60% {
+    transform: scale(0.87, 1.16);
+    animation-timing-function: ease-out;
+  }
+  80% {
+    transform: scale(0.95, 1.05);
+    animation-timing-function: ease-in-out;
+  }
+}
+
+/* Bending the knees lowers the body instead of lifting the feet */
+@keyframes crouch {
+  0%,
+  32%,
+  60%,
+  100% {
+    transform: none;
+  }
+  42%,
+  48% {
+    transform: translateY(3.1px);
+  }
+}
+
+@keyframes arm {
+  0%,
+  100% {
+    transform: rotate(150deg);
+  }
+  32% {
+    transform: rotate(124deg);
+    animation-timing-function: ease-out;
+  }
+  45% {
+    transform: rotate(58deg);
+    animation-timing-function: ease-in-out;
+  }
+  54% {
+    transform: rotate(30deg);
+    animation-timing-function: ease-in;
+  }
+  64% {
+    transform: rotate(80deg);
+    animation-timing-function: ease-out;
+  }
+  84% {
+    transform: rotate(146deg);
+  }
+}
+
+@keyframes fore {
+  0%,
+  100% {
+    transform: rotate(14deg);
+  }
+  32% {
+    transform: rotate(34deg);
+  }
+  46% {
+    transform: rotate(-38deg);
+  }
+  62% {
+    transform: rotate(-20deg);
+  }
+  82% {
+    transform: rotate(22deg);
+  }
+}
+
+@keyframes thigh {
+  0%,
+  100% {
+    transform: rotate(50deg);
+    animation-timing-function: ease-in;
+  }
+  24%,
+  32% {
+    transform: rotate(5deg);
+  }
+  42%,
+  48% {
+    transform: rotate(26deg);
+  }
+  60% {
+    transform: none;
+  }
+  68% {
+    transform: rotate(6deg);
+    animation-timing-function: ease-out;
+  }
+}
+
+@keyframes shin {
+  0%,
+  100% {
+    transform: rotate(-104deg);
+    animation-timing-function: ease-in;
+  }
+  24%,
+  32% {
+    transform: rotate(-10deg);
+  }
+  42%,
+  48% {
+    transform: rotate(-52deg);
+  }
+  60% {
+    transform: none;
+  }
+  68% {
+    transform: rotate(-14deg);
+    animation-timing-function: ease-out;
+  }
+}
+
+@keyframes foot {
+  0%,
+  100% {
+    transform: rotate(34deg);
+  }
+  24%,
+  32% {
+    transform: rotate(5deg);
+  }
+  42%,
+  48% {
+    transform: rotate(26deg);
+  }
+  60% {
+    transform: none;
+  }
+  70% {
+    transform: rotate(-24deg);
+  }
+}
+
+/* The leaves are late to everything */
+@keyframes leaves {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: scale(0.92, 1.3);
+  }
+  44% {
+    transform: scale(1.14, 0.62);
+  }
+  56% {
+    transform: scale(1.02, 1.1);
+  }
+  68% {
+    transform: scale(1.08, 0.74);
+  }
+  86% {
+    transform: scale(0.97, 1.12);
+  }
+}
+
+@keyframes squint {
+  0%,
+  30%,
+  60%,
+  100% {
+    transform: none;
+  }
+  40%,
+  50% {
+    transform: scale(1.1, 0.35);
+  }
+}
+
+@keyframes brows {
+  0%,
+  30%,
+  60%,
+  100% {
+    transform: translateY(-2px);
+  }
+  40%,
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+@keyframes effort {
+  0%,
+  30%,
+  62%,
+  100% {
+    transform: none;
+  }
+  40%,
+  50% {
+    transform: scale(1.7, 0.45);
+  }
+}
+
+@keyframes shards {
+  0%,
+  33% {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  36% {
+    opacity: 1;
+  }
+  44% {
+    opacity: 1;
+    transform: translateX(-6px);
+  }
+  52%,
+  100% {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}

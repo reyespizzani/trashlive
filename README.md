@@ -131,6 +131,7 @@ are kept as artifacts of that run.
 | `src-tauri/tests/flow.rs` | Integration tests with FFmpeg |
 | `src-tauri/tauri.release.conf.json` | What only applies to installers: FFmpeg, licenses and signing |
 | `src-tauri/windows/hooks.nsh` | Windows installer step that refreshes the icon |
+| `website/` | Landing page: plain HTML, CSS and JavaScript, with no build step |
 | `scripts/fetch-ffmpeg.mjs` | Downloads the FFmpeg bundled with the app |
 | `scripts/check-exe-icon.mjs` | Checks that the Windows executable has the current icon |
 | `.github/workflows/release.yml` | Build and publishing |

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Version for 16-50 px: no face or rays. At 16 px each pixel is 64 units, and the
+       main edges sit on that grid so they stay crisp. -->
+  <rect x="64" y="64" width="896" height="896" rx="180" fill="#141b2d"/>
+  <path fill="#f4ece1" stroke="#f4ece1" stroke-width="64" stroke-linejoin="round" d="M512 864 256 576l-32-192 160-64h256l160 64-32 192z"/>
+  <path fill="#d95d39" d="M512 864 256 576l-32-192 160-64h128z"/>
+  <path fill="#7a1e2c" d="M512 864 768 576l32-192-160-64H512z"/>
+  <path fill="#e09f3e" d="M448 128h128v128l256 64-128 64-32 96-160-64-160 64-32-96-128-64 256-64z"/>
+  <path fill="#f4ece1" d="M352 480l40 64-40 64-40-64zM672 480l40 64-40 64-40-64zM480 608l40 64-40 64-40-64z"/>
+</svg>

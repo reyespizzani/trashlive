@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trashlive: video compressor for Windows and macOS</title>
+    <meta name="description" content="Free desktop app for Windows and macOS that makes heavy videos smaller. Drop a video and let the strawberry squash it." />
+    <meta name="theme-color" content="#141b2d" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Trashlive" />
+    <meta property="og:title" content="Trashlive" />
+    <meta property="og:description" content="Free desktop app for Windows and macOS that makes heavy videos smaller." />
+    <!-- Link previews need an absolute address, so the icon comes from the repository. -->
+    <meta property="og:image" content="https://raw.githubusercontent.com/reyespizzani/trashlive/main/src-tauri/icons/icon.png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta property="og:image:alt" content="Trashlive icon: a smiling geometric strawberry" />
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="assets/favicon.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="assets/icon-256.png" />
+    <link rel="preload" href="assets/jost.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="main.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Trashlive</h1>
+        <p class="meta">
+          <span id="version">Latest release</span>
+          <a class="github" href="https://github.com/reyespizzani/trashlive" aria-label="Trashlive on GitHub">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" /></svg>
+          </a>
+        </p>
+      </header>
+
+      <!-- Same scene as the app (index.html and src/styles.css at the root of the
+           repository), always in its "working" state. The viewBox is cropped to the
+           sun; the rays and mountains overflow it and fill the page. -->
+      <svg class="scene" viewBox="56 0 248 304" aria-hidden="true">
+        <path class="rays" d="M180 130L2274 277 2205 682zM180 130L2058 1066 1839 1417zM180 130L1557 1714 1221 1954zM180 130L846 2122 444 2212zM180 130L33 2224 -372 2155zM180 130L-756 2008 -1107 1789zM180 130L-1404 1507 -1644 1171zM180 130L-1812 796 -1902 394zM180 130L-1914 -17 -1845 -422zM180 130L-1698 -806 -1479 -1157zM180 130L-1197 -1454 -861 -1694zM180 130L-486 -1862 -84 -1952zM180 130L327 -1964 732 -1895zM180 130L1116 -1748 1467 -1529zM180 130L1764 -1247 2004 -911zM180 130L2172 -536 2262 -134z" />
+        <circle class="ring" cx="180" cy="130" r="121" />
+        <circle class="sun" cx="180" cy="130" r="112" />
+        <!-- Lower than in the app, to leave the sides free for text -->
+        <g transform="translate(0 109.4) scale(1 .64)"><g transform="translate(-330 0)"><path class="m-light" d="M-150 170 -330 304 0 304z" /><path class="m-dark" d="M-150 170 -138 210.2 -154 247.7 -136 304 0 304z" /><path class="snow" d="M-150 170 -198.6 206.2 -180.8 199.2 -170.1 215.2 -142 196.8z" /><path class="snow-dark" d="M-150 170 -142 196.8 -168.1 215.2 -143.4 202.2 -129.1 213.2 -109.5 206.2z" /></g><g transform="translate(990 0)"><path class="m-light" d="M-150 170 -330 304 0 304z" /><path class="m-dark" d="M-150 170 -138 210.2 -154 247.7 -136 304 0 304z" /><path class="snow" d="M-150 170 -198.6 206.2 -180.8 199.2 -170.1 215.2 -142 196.8z" /><path class="snow-dark" d="M-150 170 -142 196.8 -168.1 215.2 -143.4 202.2 -129.1 213.2 -109.5 206.2z" /></g><path class="m-light" d="M-150 170 -330 304 0 304z" /><path class="m-dark" d="M-150 170 -138 210.2 -154 247.7 -136 304 0 304z" /><path class="snow" d="M-150 170 -198.6 206.2 -180.8 199.2 -170.1 215.2 -142 196.8z" /><path class="snow-dark" d="M-150 170 -142 196.8 -168.1 215.2 -143.4 202.2 -129.1 213.2 -109.5 206.2z" /><path class="m-light" d="M510 160 350 304 700 304z" /><path class="m-dark" d="M510 160 522 203.2 506 243.5 524 304 700 304z" /><path class="snow" d="M510 160 466.8 198.9 485.7 191.9 497 207.9 518 188.8z" /><path class="snow-dark" d="M510 160 518 188.8 499 207.9 525.4 194.9 540.5 205.9 561.3 198.9z" /><path class="m-light" d="M-46 196 -150 304 60 304z" /><path class="m-dark" d="M-46 196 -34 228.4 -50 258.6 -32 304 60 304z" /><path class="m-light" d="M404 190 300 304 520 304z" /><path class="m-dark" d="M404 190 416 224.2 400 256.1 418 304 520 304z" /><path class="m-light" d="M30 146 -70 304 128 304z" /><path class="m-dark" d="M30 146 42 193.4 26 237.6 44 304 128 304z" /><path class="snow" d="M30 146 3 188.7 13.7 181.7 20.1 197.7 38 177.6z" /><path class="snow-dark" d="M30 146 38 177.6 22.1 197.7 36.1 184.7 44.7 195.7 56.5 188.7z" /><path class="m-light" d="M330 128 236 304 440 304z" /><path class="m-dark" d="M330 128 342 180.8 326 230.1 344 304 440 304z" /><path class="snow" d="M330 128 304.6 175.5 315.6 168.5 322.2 184.5 338 163.2z" /><path class="snow-dark" d="M330 128 338 163.2 324.2 184.5 338.8 171.5 347.6 182.5 359.7 175.5z" /></g>
+
+        <!-- Press: base, folded film and platform -->
+        <g class="base">
+          <path class="step" d="M72 294h216v10H72z" />
+          <path class="block" d="M92 262h176v32H92z" />
+          <path class="block-dark" d="M246 262h22v32h-44z" />
+          <g class="motif"><path class="motif-mark" d="M152 272 158 279 152 286 146 279z" /><path class="motif-mark" d="M180 272 186 279 180 286 174 279z" /><path class="motif-mark" d="M208 272 214 279 208 286 202 279z" /></g>
+        </g>
+        <g class="film"><path class="fold-b" d="M119 250 223 250 241 262 137 262z" /><path class="hole" d="M132 254 138 254 144 258 138 258z" /><path class="hole" d="M146 254 152 254 158 258 152 258z" /><path class="hole" d="M160 254 166 254 172 258 166 258z" /><path class="hole" d="M174 254 180 254 186 258 180 258z" /><path class="hole" d="M188 254 194 254 200 258 194 258z" /><path class="hole" d="M202 254 208 254 214 258 208 258z" /><path class="hole" d="M216 254 222 254 228 258 222 258z" /><path class="fold-a" d="M137 238 241 238 223 250 119 250z" /><path class="hole" d="M138 242 144 242 138 246 132 246z" /><path class="hole" d="M152 242 158 242 152 246 146 246z" /><path class="hole" d="M166 242 172 242 166 246 160 246z" /><path class="hole" d="M180 242 186 242 180 246 174 246z" /><path class="hole" d="M194 242 200 242 194 246 188 246z" /><path class="hole" d="M208 242 214 242 208 246 202 246z" /><path class="hole" d="M222 242 228 242 222 246 216 246z" /><path class="fold-b" d="M119 226 223 226 241 238 137 238z" /><path class="hole" d="M132 230 138 230 144 234 138 234z" /><path class="hole" d="M146 230 152 230 158 234 152 234z" /><path class="hole" d="M160 230 166 230 172 234 166 234z" /><path class="hole" d="M174 230 180 230 186 234 180 234z" /><path class="hole" d="M188 230 194 230 200 234 194 234z" /><path class="hole" d="M202 230 208 230 214 234 208 234z" /><path class="hole" d="M216 230 222 230 228 234 222 234z" /><path class="fold-a" d="M137 214 241 214 223 226 119 226z" /><path class="hole" d="M138 218 144 218 138 222 132 222z" /><path class="hole" d="M152 218 158 218 152 222 146 222z" /><path class="hole" d="M166 218 172 218 166 222 160 222z" /><path class="hole" d="M180 218 186 218 180 222 174 222z" /><path class="hole" d="M194 218 200 218 194 222 188 222z" /><path class="hole" d="M208 218 214 218 208 222 202 222z" /><path class="hole" d="M222 218 228 218 222 222 216 222z" /></g>
+        <g transform="translate(0 250)"><g class="plate">
+          <path class="top" d="M104 0h152l8 5H96z" />
+          <path class="front" d="M96 5h168v7H96z" />
+          <path class="front-dark" d="M232 5h32v7h-40z" />
+          <g class="shards"><path class="shard-a" d="M98 0 74 -12 80 -3z" /><path class="shard-b" d="M94 8 60 6 86 13z" /><path class="shard-a" d="M98 15 78 27 90 14z" /></g>
+          <g transform="translate(360 0) scale(-1 1)"><g class="shards"><path class="shard-a" d="M98 0 74 -12 80 -3z" /><path class="shard-b" d="M94 8 60 6 86 13z" /><path class="shard-a" d="M98 15 78 27 90 14z" /></g></g>
+        </g></g>
+
+        <!-- The strawberry. Local coordinates with its feet at (0, 0) -->
+        <g transform="translate(180 250)">
+          <g class="ride">
+            <g class="sway">
+              <g class="squash">
+                <g class="trunk">
+                  <g transform="translate(-11 -32)"><g class="thigh"><path class="limb" d="M0 0v16" /><g transform="translate(0 16)"><g class="shin"><path class="limb" d="M0 0v14" /><g transform="translate(0 14)"><g class="foot"><path class="boot" d="M-4-5h8v7h-15z" /></g></g></g></g></g></g>
+                  <g transform="translate(11 -32) scale(-1 1)"><g class="thigh"><path class="limb" d="M0 0v16" /><g transform="translate(0 16)"><g class="shin"><path class="limb" d="M0 0v14" /><g transform="translate(0 14)"><g class="foot"><path class="boot" d="M-4-5h8v7h-15z" /></g></g></g></g></g></g>
+                  <g transform="translate(-41 -78)"><g class="arm left"><path class="limb" d="M0 0v14" /><g transform="translate(0 14)"><g class="fore"><path class="limb" d="M0 0v12" /><path class="hand" d="M0 9l6 5-2 7h-8l-2-7z" /></g></g></g></g>
+                  <g transform="translate(41 -78) scale(-1 1)"><g class="arm right"><path class="limb" d="M0 0v14" /><g transform="translate(0 14)"><g class="fore"><path class="limb" d="M0 0v12" /><path class="hand" d="M0 9l6 5-2 7h-8l-2-7z" /></g></g></g></g>
+                  <path class="flesh" d="M0 -98 -16 -106 -36 -102 -46 -86 -42 -66 -26 -40 0 -18 26 -40 42 -66 46 -86 36 -102 16 -106z" />
+                  <path class="flesh-mid" d="M-42 -66 -26 -40 0 -18 -8 -48z" />
+                  <path class="flesh-dark" d="M16 -106 36 -102 46 -86 42 -66 26 -40 0 -18 15 -50 29 -80z" />
+                  <path class="seed" d="M-35 -91 -32.4 -87 -35 -83 -37.6 -87z" /><path class="seed" d="M-27 -58 -24.4 -54 -27 -50 -29.6 -54z" /><path class="seed" d="M1 -37 3.6 -33 1 -29 -1.6 -33z" /><path class="seed" d="M28 -59 30.6 -55 28 -51 25.4 -55z" /><path class="seed" d="M37 -88 39.6 -84 37 -80 34.4 -84z" />
+                  <g transform="translate(0 -96)"><g class="leaves">
+                    <path class="stem" d="M-4 -8 -8 -25 1 -28 4 -8z" />
+                    <path class="leaf" d="M0 -10 -15 -20 -19 -9 -50 -3 -30 3 -31 15 -14 4 0 13 14 4 31 15 30 3 50 -3 19 -9 15 -20z" />
+                    <path class="leaf-dark" d="M0 -10 0 13 14 4 31 15 30 3 50 -3 19 -9 15 -20z" />
+                    <path class="leaf-dark" d="M-19 -9 -50 -3 -30 3z" />
+                  </g></g>
+                  <g class="face">
+                    <g class="open-eyes"><g transform="translate(-15 -75)"><g class="eye"><path class="white" d="M-4-7.5h8l3 4v7l-3 4h-8l-3-4v-7z" /><path class="pupil" d="M0-4.5l3.5 4.5L0 4.5-3.5 0z" /></g></g><g transform="translate(13 -75)"><g class="eye"><path class="white" d="M-4-7.5h8l3 4v7l-3 4h-8l-3-4v-7z" /><path class="pupil" d="M0-4.5l3.5 4.5L0 4.5-3.5 0z" /></g></g></g>
+                    <path class="brows" d="M-22-87l12-2M8-89l12 2" />
+                    <g transform="translate(-1 -58)"><path class="mouth effort" d="M-4-4h8l2 4-2 4h-8l-2-4z" /></g>
+                  </g>
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
+      </svg>
+
+      <section class="downloads" aria-label="Download">
+        <div class="download">
+          <a id="windows" class="button" href="https://github.com/reyespizzani/trashlive/releases/latest">Download for Windows</a>
+          <p>Windows 10/11 (x64)</p>
+        </div>
+        <div class="download">
+          <a id="macos" class="button" href="https://github.com/reyespizzani/trashlive/releases/latest">Download for macOS</a>
+          <p>macOS 12+ (Apple Silicon)</p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
