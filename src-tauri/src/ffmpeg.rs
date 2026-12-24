@@ -204,6 +204,8 @@ pub struct VideoInfo {
     pub width: u32,
     pub height: u32,
     pub fps: f64,
+    /// Fotogramas previstos, si el archivo declara unos fps creíbles.
+    frames: Option<f64>,
     pub codec: String,
     /// Bitrate de la pista de video (bits/s).
     pub video_bitrate: f64,
@@ -278,6 +280,7 @@ pub fn probe(input: &Path, cancel: &Cancel) -> Result<VideoInfo> {
         })
         .map(|s| s.index)
         .collect();
+    let fps = video.avg_frame_rate.as_deref().and_then(parse_rate);
     let audio_bitrate: f64 = audio.iter().map(|a| a.2).sum();
     let total_bitrate = size as f64 * 8.0 / duration;
 
@@ -286,7 +289,9 @@ pub fn probe(input: &Path, cancel: &Cancel) -> Result<VideoInfo> {
         duration,
         width,
         height,
-        fps: video.avg_frame_rate.as_deref().and_then(parse_rate).unwrap_or(30.0),
+        fps: fps.unwrap_or(30.0),
+        // Algunos WebM de fps variable declaran 1000 fps.
+        frames: fps.filter(|fps| *fps <= 240.0).map(|fps| fps * duration),
         codec: video.codec_name.clone(),
         video_bitrate: positive(&video.bit_rate)
             .unwrap_or(total_bitrate - audio_bitrate)
@@ -434,6 +439,15 @@ pub fn compress(
     let info = probe(input, cancel)?;
     let target = target_bitrate(&info).ok_or_else(AppError::already_light)?;
 
+    // Pase lo que pase por debajo (incluido repetir con otro encoder), la barra
+    // nunca retrocede.
+    let mut max_progress = 0.0_f64;
+    let mut on_progress = |mut event: Progress| {
+        max_progress = max_progress.max(event.progress);
+        event.progress = max_progress;
+        on_progress(event);
+    };
+
     let mut encoder = hardware_encoder().unwrap_or(SOFTWARE_ENCODER);
     let mut result = encode(input, output, &info, encoder, target, cancel, &mut on_progress);
     // El hardware puede rechazar un video concreto (p. ej. resolución enorme).
@@ -476,9 +490,16 @@ fn encode(
     let audio: f64 = info.audio.iter().map(|a| a.2.min(160_000.0)).sum();
     let guess = (target + audio) * info.duration / 8.0;
     let started = Instant::now();
-    let (mut seconds, mut written) = (0.0_f64, 0.0_f64);
-    let mut report = |seconds: f64, written: f64| {
-        let progress = (seconds / info.duration).clamp(0.0, 1.0);
+    let (mut frames, mut seconds, mut written) = (0.0_f64, 0.0_f64, 0.0_f64);
+    let mut report = |frames: f64, seconds: f64, written: f64| {
+        // `out_time` no sirve si hay audio: mientras libx264 acumula fotogramas
+        // informa del tiempo del audio, que va muy por delante, y luego salta
+        // atrás al del video. Solo se usa si no se sabe cuántos fotogramas hay.
+        let progress = match info.frames {
+            Some(total) => frames / total,
+            None => seconds / info.duration,
+        }
+        .clamp(0.0, 1.0);
         // Al principio lo escrito dice poco del total: se usa el cálculo previo.
         let estimate = if progress > 0.1 { written / progress } else { guess };
         on_progress(Progress {
@@ -490,11 +511,12 @@ fn encode(
                 .then(|| started.elapsed().as_secs_f64() * (1.0 - progress) / progress),
         });
     };
-    report(0.0, 0.0);
+    report(0.0, 0.0, 0.0);
     run(cmd, cancel, |line| match line.split_once('=') {
+        Some(("frame", v)) => frames = v.trim().parse().unwrap_or(frames),
         Some(("out_time_us", v)) => seconds = v.trim().parse().map_or(seconds, |us: f64| us / 1e6),
         Some(("total_size", v)) => written = v.trim().parse().unwrap_or(written),
-        Some(("progress", _)) => report(seconds, written),
+        Some(("progress", _)) => report(frames, seconds, written),
         _ => {}
     })
 }
@@ -525,6 +547,7 @@ mod tests {
             width,
             height,
             fps: 30.0,
+            frames: Some(300.0),
             codec: codec.into(),
             video_bitrate: mbps * 1e6,
             ours: false,
@@ -566,6 +589,33 @@ mod tests {
         assert_eq!(find_in(dirs(), "ffmpeg"), Some(path.path().join(&file)));
         fs::write(sidecar.path().join(&file), "").unwrap();
         assert_eq!(find_in(dirs(), "ffmpeg"), Some(sidecar.path().join(&file)));
+    }
+
+    /// Se prueba `encode` con libx264 y sin el máximo que aplica `compress`, que
+    /// taparía un cálculo erróneo.
+    #[test]
+    fn software_progress_follows_the_video_and_not_the_audio() {
+        let dir = tempfile::tempdir().unwrap();
+        let (input, output) = (dir.path().join("in.mov"), dir.path().join("out.mp4"));
+        let status = command("ffmpeg")
+            .unwrap()
+            .args(["-v", "error", "-f", "lavfi", "-i"])
+            .arg("testsrc2=s=1280x720:r=30:d=4,noise=alls=40:allf=t")
+            .args(["-f", "lavfi", "-i", "sine=d=4", "-c:v", "mpeg4", "-b:v", "25M", "-c:a", "aac"])
+            .arg(&input)
+            .status()
+            .unwrap();
+        assert!(status.success());
+
+        let cancel = Cancel::default();
+        let info = probe(&input, &cancel).unwrap();
+        let mut seen = Vec::new();
+        encode(&input, &output, &info, SOFTWARE_ENCODER, 2.4e6, &cancel, &mut |p| {
+            seen.push(p.progress)
+        })
+        .unwrap();
+        assert!(seen.is_sorted(), "{seen:?}");
+        assert!(*seen.last().unwrap() > 0.95, "{seen:?}");
     }
 
     #[test]

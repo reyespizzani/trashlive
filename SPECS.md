@@ -58,7 +58,8 @@ Frontend (index.html + src/)          Backend (src-tauri/src/)
 | `take_pending_file()` | Entrega el video recibido por argumento o por el Dock |
 
 Evento `compression-progress`: `progress` (0 a 1), `original_size`,
-`estimated_or_final_size`, `encoder` y `eta_seconds`.
+`estimated_or_final_size`, `encoder` y `eta_seconds`. `progress` nunca retrocede y se
+mide en fotogramas, porque el tiempo que informa FFmpeg puede ser el del audio.
 
 Errores: `{ code, message }`, con `code` igual a `failed`, `cancelled` o
 `already_light`.

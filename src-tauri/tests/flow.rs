@@ -49,7 +49,8 @@ fn compresses_and_saves_a_copy() {
 
     assert!(done.final_size < done.original_size / 2, "{done:?}");
     assert_eq!(done.final_size, fs::metadata(&output).unwrap().len());
-    assert!(events.windows(2).all(|w| w[0].progress <= w[1].progress));
+    let progress: Vec<_> = events.iter().map(|e| e.progress).collect();
+    assert!(progress.is_sorted(), "{progress:?}");
     assert!(events.last().unwrap().progress > 0.95);
 
     let info = probe(&output, &Cancel::default()).unwrap();
