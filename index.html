@@ -10,162 +10,65 @@
   <body data-state="idle">
     <div class="titlebar" data-tauri-drag-region></div>
 
-    <!-- La luz viene de arriba. Sin filtros SVG: los brillos y sombras son
-         degradados, que se animan sin coste. -->
-    <svg class="stage" viewBox="0 0 360 292" aria-hidden="true">
-      <defs>
-        <linearGradient id="steel" x2="0" y2="1">
-          <stop stop-color="#f1f5f3" />
-          <stop offset=".1" stop-color="#c2cbc7" />
-          <stop offset=".55" stop-color="#8f9a96" />
-          <stop offset="1" stop-color="#5a6561" />
-        </linearGradient>
-        <linearGradient id="iron" x2="0" y2="1">
-          <stop stop-color="#5d6965" />
-          <stop offset=".08" stop-color="#434e4a" />
-          <stop offset=".6" stop-color="#2d3532" />
-          <stop offset="1" stop-color="#1f2623" />
-        </linearGradient>
-        <linearGradient id="chrome">
-          <stop stop-color="#4b5551" />
-          <stop offset=".28" stop-color="#eef3f1" />
-          <stop offset=".45" stop-color="#b3bdb9" />
-          <stop offset=".8" stop-color="#626d69" />
-          <stop offset="1" stop-color="#363f3c" />
-        </linearGradient>
-        <linearGradient id="shell" x2="0" y2="1">
-          <stop stop-color="#ff9068" />
-          <stop offset=".5" stop-color="#f3623c" />
-          <stop offset="1" stop-color="#c43f1f" />
-        </linearGradient>
-        <linearGradient id="shade" x2="0" y2="1">
-          <stop stop-color="#fff" stop-opacity=".3" />
-          <stop offset=".4" stop-color="#fff" stop-opacity="0" />
-          <stop offset="1" stop-color="#000" stop-opacity=".45" />
-        </linearGradient>
-        <linearGradient id="sheen">
-          <stop stop-color="#fff" stop-opacity="0" />
-          <stop offset=".5" stop-color="#fff" stop-opacity=".65" />
-          <stop offset="1" stop-color="#fff" stop-opacity="0" />
-        </linearGradient>
-        <radialGradient id="rivet" cx=".38" cy=".3">
-          <stop stop-color="#fff" />
-          <stop offset=".45" stop-color="#a5b0ac" />
-          <stop offset="1" stop-color="#47524e" />
-        </radialGradient>
-        <radialGradient id="shadow">
-          <stop stop-color="#000" stop-opacity=".65" />
-          <stop offset="1" stop-color="#000" stop-opacity="0" />
-        </radialGradient>
-        <radialGradient id="amber-glow">
-          <stop stop-color="#ffb52e" stop-opacity=".75" />
-          <stop offset="1" stop-color="#ffb52e" stop-opacity="0" />
-        </radialGradient>
-        <radialGradient id="green-glow">
-          <stop stop-color="#4fe39a" stop-opacity=".75" />
-          <stop offset="1" stop-color="#4fe39a" stop-opacity="0" />
-        </radialGradient>
-        <pattern id="hazard" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)">
-          <rect width="16" height="16" fill="#20272a" />
-          <rect width="8" height="16" fill="#ffb52e" />
-        </pattern>
-        <pattern id="cells" x="84" width="8" height="10" patternUnits="userSpaceOnUse">
-          <rect x="6.5" width="1.5" height="10" fill="#0d1211" />
-        </pattern>
-        <clipPath id="under-cylinder"><rect y="66" width="360" height="226" /></clipPath>
-        <clipPath id="meter-shape"><rect x="84" y="243" width="192" height="10" rx="3" /></clipPath>
-        <clipPath id="tape-shape"><rect x="113" y="140" width="134" height="82" rx="11" /></clipPath>
-      </defs>
+    <!-- Póster de colores planos: el volumen sale de los planos, sin degradados.
+         Lo que queda fuera del viewBox rellena las ventanas más anchas. -->
+    <svg class="stage" viewBox="0 0 360 304" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <path class="rays" d="M180 130L878 179 855 314zM180 130L806 442 733 559zM180 130L639 658 527 738zM180 130L402 794 268 824zM180 130L131 828 -4 805zM180 130L-132 756 -249 683zM180 130L-348 589 -428 477zM180 130L-484 352 -514 218zM180 130L-518 81 -495 -54zM180 130L-446 -182 -373 -299zM180 130L-279 -398 -167 -478zM180 130L-42 -534 92 -564zM180 130L229 -568 364 -545zM180 130L492 -496 609 -423zM180 130L708 -329 788 -217zM180 130L844 -92 874 42z" />
+      <circle class="ring" cx="180" cy="130" r="121" />
+      <circle class="sun" cx="180" cy="130" r="112" />
+      <path class="m-light" d="M-150 170 -330 304 0 304z" /><path class="m-dark" d="M-150 170 -138 210.2 -154 247.7 -136 304 0 304z" /><path class="snow" d="M-150 170 -198.6 206.2 -180.8 199.2 -170.1 215.2 -142 196.8z" /><path class="snow-dark" d="M-150 170 -142 196.8 -168.1 215.2 -143.4 202.2 -129.1 213.2 -109.5 206.2z" /><path class="m-light" d="M510 160 350 304 700 304z" /><path class="m-dark" d="M510 160 522 203.2 506 243.5 524 304 700 304z" /><path class="snow" d="M510 160 466.8 198.9 485.7 191.9 497 207.9 518 188.8z" /><path class="snow-dark" d="M510 160 518 188.8 499 207.9 525.4 194.9 540.5 205.9 561.3 198.9z" /><path class="m-light" d="M-46 196 -150 304 60 304z" /><path class="m-dark" d="M-46 196 -34 228.4 -50 258.6 -32 304 60 304z" /><path class="m-light" d="M404 190 300 304 520 304z" /><path class="m-dark" d="M404 190 416 224.2 400 256.1 418 304 520 304z" /><path class="m-light" d="M30 146 -70 304 128 304z" /><path class="m-dark" d="M30 146 42 193.4 26 237.6 44 304 128 304z" /><path class="snow" d="M30 146 3 188.7 13.7 181.7 20.1 197.7 38 177.6z" /><path class="snow-dark" d="M30 146 38 177.6 22.1 197.7 36.1 184.7 44.7 195.7 56.5 188.7z" /><path class="m-light" d="M330 128 236 304 440 304z" /><path class="m-dark" d="M330 128 342 180.8 326 230.1 344 304 440 304z" /><path class="snow" d="M330 128 304.6 175.5 315.6 168.5 322.2 184.5 338 163.2z" /><path class="snow-dark" d="M330 128 338 163.2 324.2 184.5 338.8 171.5 347.6 182.5 359.7 175.5z" />
 
-      <ellipse class="halo" cx="180" cy="190" rx="150" ry="96" fill="url(#green-glow)" />
-      <ellipse cx="180" cy="272" rx="168" ry="13" fill="url(#shadow)" />
+      <g class="confetti"><path class="bit bit-a" style="--x: -78px; --y: -20px" d="M180 124l5 6-5 6-5-6z" /><path class="bit bit-b" style="--x: -62px; --y: -66px" d="M180 124l5 6-5 6-5-6z" /><path class="bit bit-c" style="--x: -30px; --y: -92px" d="M180 124l5 6-5 6-5-6z" /><path class="bit bit-a" style="--x: 8px; --y: -100px" d="M180 124l5 6-5 6-5-6z" /><path class="bit bit-b" style="--x: 40px; --y: -86px" d="M180 124l5 6-5 6-5-6z" /><path class="bit bit-c" style="--x: 70px; --y: -58px" d="M180 124l5 6-5 6-5-6z" /><path class="bit bit-a" style="--x: 84px; --y: -14px" d="M180 124l5 6-5 6-5-6z" /><path class="bit bit-c" style="--x: -92px; --y: -48px" d="M180 124l5 6-5 6-5-6z" /><path class="bit bit-b" style="--x: 96px; --y: -40px" d="M180 124l5 6-5 6-5-6z" /></g>
 
-      <g class="machine">
-        <!-- Columnas guía -->
-        <rect x="74" y="50" width="14" height="176" fill="url(#chrome)" />
-        <rect x="272" y="50" width="14" height="176" fill="url(#chrome)" />
+      <!-- Compresora: base, película plegada y plataforma -->
+      <g class="base">
+        <path class="step" d="M72 294h216v10H72z" />
+        <path class="block" d="M92 262h176v32H92z" />
+        <path class="block-dark" d="M246 262h22v32h-44z" />
+        <g class="motif"><path class="motif-mark" d="M152 272 158 279 152 286 146 279z" /><path class="motif-mark" d="M180 272 186 279 180 286 174 279z" /><path class="motif-mark" d="M208 272 214 279 208 286 202 279z" /></g>
+        <text id="percent" x="180" y="285.5" text-anchor="middle">0 %</text>
+      </g>
+      <g class="film"><path class="fold-b" d="M119 250 223 250 241 262 137 262z" /><path class="hole" d="M132 254 138 254 144 258 138 258z" /><path class="hole" d="M146 254 152 254 158 258 152 258z" /><path class="hole" d="M160 254 166 254 172 258 166 258z" /><path class="hole" d="M174 254 180 254 186 258 180 258z" /><path class="hole" d="M188 254 194 254 200 258 194 258z" /><path class="hole" d="M202 254 208 254 214 258 208 258z" /><path class="hole" d="M216 254 222 254 228 258 222 258z" /><path class="fold-a" d="M137 238 241 238 223 250 119 250z" /><path class="hole" d="M138 242 144 242 138 246 132 246z" /><path class="hole" d="M152 242 158 242 152 246 146 246z" /><path class="hole" d="M166 242 172 242 166 246 160 246z" /><path class="hole" d="M180 242 186 242 180 246 174 246z" /><path class="hole" d="M194 242 200 242 194 246 188 246z" /><path class="hole" d="M208 242 214 242 208 246 202 246z" /><path class="hole" d="M222 242 228 242 222 246 216 246z" /><path class="fold-b" d="M119 226 223 226 241 238 137 238z" /><path class="hole" d="M132 230 138 230 144 234 138 234z" /><path class="hole" d="M146 230 152 230 158 234 152 234z" /><path class="hole" d="M160 230 166 230 172 234 166 234z" /><path class="hole" d="M174 230 180 230 186 234 180 234z" /><path class="hole" d="M188 230 194 230 200 234 194 234z" /><path class="hole" d="M202 230 208 230 214 234 208 234z" /><path class="hole" d="M216 230 222 230 228 234 222 234z" /><path class="fold-a" d="M137 214 241 214 223 226 119 226z" /><path class="hole" d="M138 218 144 218 138 222 132 222z" /><path class="hole" d="M152 218 158 218 152 222 146 222z" /><path class="hole" d="M166 218 172 218 166 222 160 222z" /><path class="hole" d="M180 218 186 218 180 222 174 222z" /><path class="hole" d="M194 218 200 218 194 222 188 222z" /><path class="hole" d="M208 218 214 218 208 222 202 222z" /><path class="hole" d="M222 218 228 218 222 222 216 222z" /></g>
+      <g transform="translate(0 250)"><g class="plate">
+        <path class="top" d="M104 0h152l8 5H96z" />
+        <path class="front" d="M96 5h168v7H96z" />
+        <path class="front-dark" d="M232 5h32v7h-40z" />
+        <g class="shards"><path class="shard-a" d="M98 0 74 -12 80 -3z" /><path class="shard-b" d="M94 8 60 6 86 13z" /><path class="shard-a" d="M98 15 78 27 90 14z" /></g>
+        <g transform="translate(360 0) scale(-1 1)"><g class="shards"><path class="shard-a" d="M98 0 74 -12 80 -3z" /><path class="shard-b" d="M94 8 60 6 86 13z" /><path class="shard-a" d="M98 15 78 27 90 14z" /></g></g>
+      </g></g>
 
-        <!-- Base con el medidor de progreso -->
-        <rect x="38" y="228" width="284" height="42" rx="9" fill="url(#iron)" stroke="#0c100f" />
-        <path d="M47 229.5h266" stroke="#fff" stroke-opacity=".28" />
-        <rect x="48" y="222" width="264" height="9" rx="3" fill="url(#steel)" stroke="#0c100f" stroke-width=".8" />
-        <rect x="66" y="215" width="30" height="8" rx="2" fill="url(#steel)" stroke="#0c100f" stroke-width=".8" />
-        <rect x="264" y="215" width="30" height="8" rx="2" fill="url(#steel)" stroke="#0c100f" stroke-width=".8" />
-        <circle cx="57" cy="248" r="3.4" fill="url(#rivet)" stroke="#0009" stroke-width=".7" /><circle cx="303" cy="248" r="3.4" fill="url(#rivet)" stroke="#0009" stroke-width=".7" />
-        <rect x="80" y="239" width="200" height="18" rx="6" fill="#0d1211" />
-        <path d="M86 257.5h188" stroke="#fff" stroke-opacity=".16" />
-        <g clip-path="url(#meter-shape)">
-          <rect x="84" y="243" width="192" height="10" fill="#1d2523" />
-          <rect class="meter" x="84" y="243" width="192" height="10" />
-          <rect x="84" y="243" width="192" height="10" fill="url(#cells)" />
-          <rect x="84" y="243" width="192" height="4" fill="#fff" fill-opacity=".14" />
-        </g>
-
-        <!-- Zona para soltar: esquinas de visor de cámara -->
-        <g class="zone">
-          <rect class="zone-fill" x="112" y="126" width="136" height="84" rx="12" />
-          <path class="zone-frame" d="M112 146v-8a12 12 0 0 1 12-12h8M228 126h8a12 12 0 0 1 12 12v8M248 190v8a12 12 0 0 1-12 12h-8M132 210h-8a12 12 0 0 1-12-12v-8" />
-          <path class="zone-arrow" d="M180 150v30M168 169l12 12 12-12" />
-        </g>
-
-        <!-- Casete de video -->
-        <g class="exit">
-          <g class="size">
-            <ellipse class="cast" cx="180" cy="224" rx="86" ry="6" fill="url(#shadow)" />
-            <g class="tape">
-              <rect x="113" y="140" width="134" height="82" rx="11" fill="url(#shell)" />
-              <rect x="114.5" y="141.5" width="131" height="79" rx="9.5" fill="none" stroke="#fff" stroke-opacity=".28" />
-              <path d="M146 222l5-13h58l5 13z" fill="#a83316" />
-              <rect x="125" y="147" width="110" height="17" rx="3" fill="#f6ead8" />
-              <path d="M131 151l8 4.5-8 4.5z" fill="#d94a26" />
-              <path d="M146 153h80M146 158h52" stroke="#b9a68c" stroke-width="1.6" stroke-linecap="round" />
-              <rect x="130" y="169" width="100" height="34" rx="17" fill="#1a1311" />
-              <circle cx="155" cy="186" r="14" fill="#3a2a25" />
-              <g class="reel" style="transform-origin: 155px 186px">
-                <circle cx="155" cy="186" r="10.5" fill="#f6ead8" />
-                <circle cx="155" cy="186" r="7.5" fill="#1a1311" />
-                <g fill="#f6ead8"><rect x="153.4" y="176.5" width="3.2" height="5" rx="1" transform="rotate(0 155 186)" /><rect x="153.4" y="176.5" width="3.2" height="5" rx="1" transform="rotate(60 155 186)" /><rect x="153.4" y="176.5" width="3.2" height="5" rx="1" transform="rotate(120 155 186)" /><rect x="153.4" y="176.5" width="3.2" height="5" rx="1" transform="rotate(180 155 186)" /><rect x="153.4" y="176.5" width="3.2" height="5" rx="1" transform="rotate(240 155 186)" /><rect x="153.4" y="176.5" width="3.2" height="5" rx="1" transform="rotate(300 155 186)" /></g>
+      <!-- La fresa. Coordenadas locales con los pies en (0, 0) -->
+      <g transform="translate(180 250)">
+        <g class="ride">
+          <g class="sway">
+            <g class="squash">
+              <g class="trunk">
+                <g transform="translate(-11 -32)"><g class="thigh"><path class="limb" d="M0 0v16" /><g transform="translate(0 16)"><g class="shin"><path class="limb" d="M0 0v14" /><g transform="translate(0 14)"><g class="foot"><path class="boot" d="M-4-5h8v7h-15z" /></g></g></g></g></g></g>
+                <g transform="translate(11 -32) scale(-1 1)"><g class="thigh"><path class="limb" d="M0 0v16" /><g transform="translate(0 16)"><g class="shin"><path class="limb" d="M0 0v14" /><g transform="translate(0 14)"><g class="foot"><path class="boot" d="M-4-5h8v7h-15z" /></g></g></g></g></g></g>
+                <g transform="translate(-41 -78)"><g class="arm left"><path class="limb" d="M0 0v14" /><g transform="translate(0 14)"><g class="fore"><path class="limb" d="M0 0v12" /><path class="hand" d="M0 9l6 5-2 7h-8l-2-7z" /></g></g></g></g>
+                <g transform="translate(41 -78) scale(-1 1)"><g class="arm right"><path class="limb" d="M0 0v14" /><g transform="translate(0 14)"><g class="fore"><path class="limb" d="M0 0v12" /><path class="hand" d="M0 9l6 5-2 7h-8l-2-7z" /></g></g></g></g>
+                <path class="flesh" d="M0 -98 -16 -106 -36 -102 -46 -86 -42 -66 -26 -40 0 -18 26 -40 42 -66 46 -86 36 -102 16 -106z" />
+                <path class="flesh-mid" d="M-42 -66 -26 -40 0 -18 -8 -48z" />
+                <path class="flesh-dark" d="M16 -106 36 -102 46 -86 42 -66 26 -40 0 -18 15 -50 29 -80z" />
+                <path class="seed" d="M-35 -91 -32.4 -87 -35 -83 -37.6 -87z" /><path class="seed" d="M-27 -58 -24.4 -54 -27 -50 -29.6 -54z" /><path class="seed" d="M1 -37 3.6 -33 1 -29 -1.6 -33z" /><path class="seed" d="M28 -59 30.6 -55 28 -51 25.4 -55z" /><path class="seed" d="M37 -88 39.6 -84 37 -80 34.4 -84z" />
+                <g transform="translate(0 -96)"><g class="leaves">
+                  <path class="stem" d="M-4 -8 -8 -25 1 -28 4 -8z" />
+                  <path class="leaf" d="M0 -10 -15 -20 -19 -9 -50 -3 -30 3 -31 15 -14 4 0 13 14 4 31 15 30 3 50 -3 19 -9 15 -20z" />
+                  <path class="leaf-dark" d="M0 -10 0 13 14 4 31 15 30 3 50 -3 19 -9 15 -20z" />
+                  <path class="leaf-dark" d="M-19 -9 -50 -3 -30 3z" />
+                </g></g>
+                <g class="face">
+                  <g class="open-eyes"><g transform="translate(-15 -75)"><g class="eye"><path class="white" d="M-4-7.5h8l3 4v7l-3 4h-8l-3-4v-7z" /><path class="pupil" d="M0-4.5l3.5 4.5L0 4.5-3.5 0z" /></g></g><g transform="translate(13 -75)"><g class="eye"><path class="white" d="M-4-7.5h8l3 4v7l-3 4h-8l-3-4v-7z" /><path class="pupil" d="M0-4.5l3.5 4.5L0 4.5-3.5 0z" /></g></g></g>
+                  <path class="happy-eyes" d="M-22-72l7-7 7 7M6-72l7-7 7 7" />
+                  <path class="brows" d="M-22-87l12-2M8-89l12 2" />
+                  <path class="mouth smile" d="M-8-61l7 5 7-5" />
+                  <g transform="translate(-1 -58)"><path class="mouth effort" d="M-4-4h8l2 4-2 4h-8l-2-4z" /></g>
+                  <path class="mouth laugh" d="M-11-63h20l-4 10h-12z" /><path class="tongue" d="M-5.5-53l5-4 5 4z" />
+                </g>
               </g>
-              <circle cx="205" cy="186" r="14" fill="#3a2a25" />
-              <g class="reel" style="transform-origin: 205px 186px">
-                <circle cx="205" cy="186" r="10.5" fill="#f6ead8" />
-                <circle cx="205" cy="186" r="7.5" fill="#1a1311" />
-                <g fill="#f6ead8"><rect x="203.4" y="176.5" width="3.2" height="5" rx="1" transform="rotate(0 205 186)" /><rect x="203.4" y="176.5" width="3.2" height="5" rx="1" transform="rotate(60 205 186)" /><rect x="203.4" y="176.5" width="3.2" height="5" rx="1" transform="rotate(120 205 186)" /><rect x="203.4" y="176.5" width="3.2" height="5" rx="1" transform="rotate(180 205 186)" /><rect x="203.4" y="176.5" width="3.2" height="5" rx="1" transform="rotate(240 205 186)" /><rect x="203.4" y="176.5" width="3.2" height="5" rx="1" transform="rotate(300 205 186)" /></g>
-              </g>
-              <path d="M140 172.5h80" stroke="#fff" stroke-opacity=".22" stroke-width="2" stroke-linecap="round" />
-              <circle cx="121" cy="214" r="2.2" fill="url(#rivet)" stroke="#0009" stroke-width=".7" /><circle cx="239" cy="214" r="2.2" fill="url(#rivet)" stroke="#0009" stroke-width=".7" />
-              <g clip-path="url(#tape-shape)"><path class="sheen" d="M50 140h34l-26 82h-34z" fill="url(#sheen)" /></g>
             </g>
           </g>
         </g>
-
-        <!-- Pistón y placa. Dibujados apoyados en la base (y = 222) -->
-        <g clip-path="url(#under-cylinder)">
-          <g class="ram">
-            <rect x="167" y="-40" width="26" height="230" fill="url(#chrome)" />
-            <rect x="64" y="184" width="34" height="32" rx="5" fill="url(#iron)" stroke="#0c100f" stroke-width=".8" />
-            <rect x="262" y="184" width="34" height="32" rx="5" fill="url(#iron)" stroke="#0c100f" stroke-width=".8" />
-            <rect x="84" y="186" width="192" height="26" rx="5" fill="url(#steel)" stroke="#0c100f" stroke-width=".8" />
-            <path d="M89 210.5h182" stroke="#000" stroke-opacity=".35" />
-            <rect x="152" y="181" width="56" height="9" rx="3" fill="url(#iron)" stroke="#0c100f" stroke-width=".8" />
-            <circle cx="98" cy="199" r="2.6" fill="url(#rivet)" stroke="#0009" stroke-width=".7" /><circle cx="114" cy="199" r="2.6" fill="url(#rivet)" stroke="#0009" stroke-width=".7" /><circle cx="246" cy="199" r="2.6" fill="url(#rivet)" stroke="#0009" stroke-width=".7" /><circle cx="262" cy="199" r="2.6" fill="url(#rivet)" stroke="#0009" stroke-width=".7" />
-            <rect x="102" y="211" width="156" height="11" rx="2.5" fill="url(#hazard)" stroke="#0c100f" stroke-width=".8" />
-            <rect x="102" y="211" width="156" height="11" rx="2.5" fill="url(#shade)" />
-          </g>
-        </g>
-
-        <!-- Cabezal con el cilindro y la luz de estado -->
-        <rect x="148" y="46" width="64" height="24" rx="4" fill="url(#chrome)" stroke="#0c100f" stroke-width=".8" />
-        <path d="M148 63h64" stroke="#000" stroke-opacity=".4" stroke-width="1.5" />
-        <rect x="50" y="14" width="260" height="38" rx="9" fill="url(#iron)" stroke="#0c100f" />
-        <path d="M59 15.5h242" stroke="#fff" stroke-opacity=".3" />
-        <circle cx="64" cy="24" r="2.6" fill="url(#rivet)" stroke="#0009" stroke-width=".7" /><circle cx="64" cy="42" r="2.6" fill="url(#rivet)" stroke="#0009" stroke-width=".7" /><circle cx="296" cy="24" r="2.6" fill="url(#rivet)" stroke="#0009" stroke-width=".7" /><circle cx="296" cy="42" r="2.6" fill="url(#rivet)" stroke="#0009" stroke-width=".7" />
-        <path d="M150 28h60M150 33h60M150 38h60" stroke="#0c100f" stroke-width="2" stroke-linecap="round" />
-        <circle class="lamp-glow amber" cx="268" cy="33" r="22" fill="url(#amber-glow)" />
-        <circle class="lamp-glow green" cx="268" cy="33" r="22" fill="url(#green-glow)" />
-        <circle cx="268" cy="33" r="8" fill="#0d1211" />
-        <circle class="lamp" cx="268" cy="33" r="5.5" />
-        <circle cx="266.5" cy="31" r="1.6" fill="#fff" fill-opacity=".6" />
       </g>
     </svg>
 
@@ -173,6 +76,7 @@
       <div role="status">
         <p id="title" class="title">Arrastra un video</p>
         <p id="subtitle" class="subtitle"></p>
+        <p id="note" class="note"></p>
       </div>
 
       <div id="working" hidden>

@@ -1,10 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <rect x="100" y="100" width="824" height="824" rx="186" fill="#cfe3d6"/>
-  <rect x="462" y="100" width="100" height="250" fill="#17231d"/>
-  <rect x="236" y="330" width="552" height="104" rx="34" fill="#17231d"/>
-  <rect x="236" y="404" width="552" height="30" rx="15" fill="#ffc93c"/>
-  <rect x="258" y="452" width="508" height="250" rx="76" fill="#ff5a3c"/>
-  <path d="M352 536l58 34-58 34M672 536l-58 34 58 34" fill="none" stroke="#17231d" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M486 604q26 28 52 0" fill="none" stroke="#17231d" stroke-width="22" stroke-linecap="round"/>
-  <rect x="196" y="720" width="632" height="76" rx="34" fill="#17231d"/>
+  <!-- Versión para 64 px o más. La de tamaños menores es app-icon-small.svg -->
+  <defs><clipPath id="t"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath></defs>
+  <g clip-path="url(#t)">
+    <path fill="#141b2d" d="M100 100h824v824H100z"/>
+    <path fill="#232f4d" d="M512 512 392 0h240zM512 512 1024 180v220zM512 512 1024 640v230zM512 512 632 1024H392zM512 512 0 870V640zM512 512 0 400V180z"/>
+    <circle cx="512" cy="512" r="338" fill="none" stroke="#e09f3e" stroke-width="20"/>
+    <circle cx="512" cy="512" r="306" fill="#f4ece1"/>
+  </g>
+  <g transform="translate(512 906) scale(5.6)">
+    <path fill="#d95d39" d="M0-98-16-106-36-102-46-86-42-66-26-40 0-18 26-40 42-66 46-86 36-102 16-106z"/>
+    <path fill="#c94c38" d="M-42-66-26-40 0-18-8-48z"/>
+    <path fill="#7a1e2c" d="M16-106 36-102 46-86 42-66 26-40 0-18 15-50 29-80z"/>
+    <path fill="#f4ece1" d="M-35 -86.4l2.8 4.4-2.8 4.4-2.8-4.4zM-27 -58.4l2.8 4.4-2.8 4.4-2.8-4.4zM1 -35.4l2.8 4.4-2.8 4.4-2.8-4.4zM28 -59.4l2.8 4.4-2.8 4.4-2.8-4.4zM37 -84.4l2.8 4.4-2.8 4.4-2.8-4.4z"/>
+    <path fill="#b8752a" d="M-4-104-8-121 1-124 4-104z"/>
+    <path fill="#e09f3e" d="M0-106-15-116-19-105-50-99-30-93-31-81-14-92 0-83 14-92 31-81 30-93 50-99 19-105 15-116z"/>
+    <path fill="#b8752a" d="M0-106V-83L14-92 31-81 30-93 50-99 19-105 15-116zM-19-105-50-99-30-93z"/>
+    <path fill="#f4ece1" d="M-19-82.5h8l3 4v7l-3 4h-8l-3-4v-7z"/><path fill="#141b2d" d="M-15-79.5l3.5 4.5-3.5 4.5-3.5-4.5z"/>
+    <path fill="#f4ece1" d="M9-82.5h8l3 4v7l-3 4h-8l-3-4v-7z"/><path fill="#141b2d" d="M13-79.5l3.5 4.5-3.5 4.5-3.5-4.5z"/>
+    <path fill="none" stroke="#141b2d" stroke-width="3.5" d="M-8-61l7 5 7-5"/>
+  </g>
 </svg>

@@ -342,12 +342,24 @@ fn measure_duration(input: &Path, video_index: u32, cancel: &Cancel) -> Result<f
 
 // --------------------------------------------------------------- estrategia
 
-/// Parte del original que puede ocupar el resultado, como mucho. Por encima no
-/// compensa tocar el archivo.
-const MAX_SIZE_RATIO: f64 = 0.9;
+/// Desde aquí el ahorro es bueno. Entre este valor y `MIN_SAVING` se ofrece
+/// igualmente, pero avisando de que el video ya estaba bastante optimizado.
+const GOOD_SAVING: f64 = 0.10;
+/// Por debajo no compensa tocar el archivo.
+const MIN_SAVING: f64 = 0.02;
 
-fn worth_it(original: u64, compressed: u64) -> bool {
-    compressed as f64 <= original as f64 * MAX_SIZE_RATIO
+/// Tamaño proyectado, respecto al original, con el que se abandona a mitad.
+const HOPELESS_RATIO: f64 = 1.15;
+
+fn saving(original: u64, compressed: u64) -> f64 {
+    // Restar antes de dividir da valores exactos en los límites (100/1000 = 0,1).
+    (original as f64 - compressed as f64) / original as f64
+}
+
+/// Corte temprano. Antes de la mitad no se decide nada: una intro pesada infla la
+/// proyección aunque el resto del video comprima bien.
+fn is_hopeless(progress: f64, written: f64, original: u64, max_ratio: f64) -> bool {
+    progress >= 0.5 && written / progress >= original as f64 * max_ratio
 }
 
 /// A igual calidad, el hardware es mucho más rápido pero genera archivos de hasta
@@ -431,6 +443,8 @@ pub struct Compressed {
     pub temp_path: String,
     pub original_size: u64,
     pub final_size: u64,
+    /// Se redujo, pero poco: el video ya estaba bastante optimizado.
+    pub modest_saving: bool,
     pub encoder: String,
 }
 
@@ -446,22 +460,27 @@ pub fn compress(
         return Err(AppError::already_light());
     }
 
-    // Pase lo que pase por debajo (incluido repetir con otro encoder), la barra
-    // nunca retrocede.
-    let mut max_progress = 0.0_f64;
-    let mut on_progress = |mut event: Progress| {
-        max_progress = max_progress.max(event.progress);
-        event.progress = max_progress;
-        on_progress(event);
-    };
-
     let hardware = if is_heavy(&info) { hardware_encoder() } else { None };
+    // Al hardware se le exige más, porque si no da un buen ahorro queda libx264,
+    // que comprime mejor. También es la salida si rechaza el video (p. ej. por una
+    // resolución enorme).
+    let attempts = hardware
+        .map(|encoder| (encoder, GOOD_SAVING, 1.0 - GOOD_SAVING))
+        .into_iter()
+        .chain([(SOFTWARE_ENCODER, MIN_SAVING, HOPELESS_RATIO)]);
     let mut last_error = AppError::no_gain();
-    // libx264 es también la segunda oportunidad si el hardware rechaza el video
-    // (p. ej. por una resolución enorme) o no consigue ahorro suficiente.
-    for encoder in hardware.into_iter().chain([SOFTWARE_ENCODER]) {
-        let result = encode(input, output, &info, encoder, cancel, &mut on_progress)
-            .and_then(|()| verify(output, &info, cancel));
+    let mut shown = 0.0_f64;
+    for (encoder, min_saving, max_ratio) in attempts {
+        // El progreso mostrado nunca retrocede. Un segundo intento ocupa el tramo que
+        // quedaba, para que no parezca parado mientras alcanza al primero.
+        let base = shown;
+        let mut on_progress = |mut event: Progress| {
+            shown = shown.max(base + (1.0 - base) * event.progress);
+            event.progress = shown;
+            on_progress(event);
+        };
+        let result = encode(input, output, &info, encoder, max_ratio, cancel, &mut on_progress)
+            .and_then(|()| verify(output, &info, min_saving, cancel));
         match result {
             Ok(final_size) => {
                 return Ok(Compressed {
@@ -469,6 +488,7 @@ pub fn compress(
                     temp_path: output.to_string_lossy().into_owned(),
                     original_size: info.size,
                     final_size,
+                    modest_saving: saving(info.size, final_size) < GOOD_SAVING,
                     encoder: encoder.into(),
                 })
             }
@@ -489,6 +509,7 @@ fn encode(
     output: &Path,
     info: &VideoInfo,
     encoder: &str,
+    max_ratio: f64,
     cancel: &Cancel,
     on_progress: &mut impl FnMut(Progress),
 ) -> Result<()> {
@@ -501,7 +522,7 @@ fn encode(
 
     let started = Instant::now();
     let (mut frames, mut seconds, mut written) = (0.0_f64, 0.0_f64, 0.0_f64);
-    let mut report = |frames: f64, seconds: f64, written: f64| {
+    let mut report = |frames: f64, seconds: f64, written: f64| -> f64 {
         // `out_time` no sirve si hay audio: mientras libx264 acumula fotogramas
         // informa del tiempo del audio, que va muy por delante, y luego salta
         // atrás al del video. Solo se usa si no se sabe cuántos fotogramas hay.
@@ -519,6 +540,7 @@ fn encode(
             eta_seconds: (progress > 0.02)
                 .then(|| started.elapsed().as_secs_f64() * (1.0 - progress) / progress),
         });
+        progress
     };
     report(0.0, 0.0, 0.0);
     run(cmd, cancel, |line| {
@@ -528,28 +550,33 @@ fn encode(
                 seconds = v.trim().parse().map_or(seconds, |us: f64| us / 1e6)
             }
             Some(("total_size", v)) => written = v.trim().parse().unwrap_or(written),
-            Some(("progress", _)) => report(frames, seconds, written),
+            Some(("progress", _)) => {
+                let progress = report(frames, seconds, written);
+                if is_hopeless(progress, written, info.size, max_ratio) {
+                    return Err(AppError::no_gain());
+                }
+            }
             _ => {}
         }
-        // Lo escrito solo crece: si ya no hay ahorro posible, no se sigue.
-        if worth_it(info.size, written as u64) {
-            Ok(())
-        } else {
-            Err(AppError::no_gain())
-        }
+        Ok(())
     })
 }
 
 /// Antes de ofrecer "Reemplazar" hay que estar seguros de que el resultado está
 /// entero: ffmpeg puede terminar "bien" con un original truncado.
-fn verify(output: &Path, original: &VideoInfo, cancel: &Cancel) -> Result<u64> {
+fn verify(
+    output: &Path,
+    original: &VideoInfo,
+    min_saving: f64,
+    cancel: &Cancel,
+) -> Result<u64> {
     let result = probe(output, cancel)?;
     if result.duration < original.duration - f64::max(1.0, original.duration * 0.02) {
         return Err(AppError::failed(
             "El resultado salió incompleto; puede que el original esté dañado. No se ha tocado nada.",
         ));
     }
-    if !worth_it(original.size, result.size) {
+    if saving(original.size, result.size) < min_saving {
         return Err(AppError::no_gain());
     }
     Ok(result.size)
@@ -585,10 +612,25 @@ mod tests {
     }
 
     #[test]
-    fn at_least_ten_percent_must_be_saved() {
-        assert!(worth_it(1000, 900));
-        assert!(!worth_it(1000, 901));
-        assert!(!worth_it(1000, 1200));
+    fn savings_fall_into_three_ranges() {
+        assert!(saving(1000, 900) >= GOOD_SAVING);
+        assert!(saving(1000, 901) < GOOD_SAVING);
+        assert!(saving(1000, 980) >= MIN_SAVING);
+        assert!(saving(1000, 981) < MIN_SAVING);
+        assert!(saving(1000, 1200) < MIN_SAVING);
+    }
+
+    #[test]
+    fn early_stop_is_prudent() {
+        let hopeless = |progress, projected: f64| {
+            is_hopeless(progress, projected * progress, 1000, HOPELESS_RATIO)
+        };
+        assert!(!hopeless(0.0, 0.0));
+        // Una intro muy pesada no decide nada por sí sola.
+        assert!(!hopeless(0.49, 5000.0));
+        assert!(!hopeless(0.5, 1140.0));
+        assert!(hopeless(0.5, 1150.0));
+        assert!(hopeless(0.9, 1300.0));
     }
 
     #[test]
@@ -624,7 +666,7 @@ mod tests {
         let cancel = Cancel::default();
         let info = probe(&input, &cancel).unwrap();
         let mut seen = Vec::new();
-        encode(&input, &output, &info, SOFTWARE_ENCODER, &cancel, &mut |p| {
+        encode(&input, &output, &info, SOFTWARE_ENCODER, HOPELESS_RATIO, &cancel, &mut |p| {
             seen.push(p.progress)
         })
         .unwrap();

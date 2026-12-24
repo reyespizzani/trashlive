@@ -17,6 +17,7 @@ interface Compressed {
   temp_path: string;
   original_size: number;
   final_size: number;
+  modest_saving: boolean;
   encoder: string;
 }
 
@@ -33,8 +34,8 @@ const copy = $<HTMLButtonElement>("copy");
 const details = $("details");
 
 const SAVED_FEEDBACK_MS = 2100;
-/** Igual que `--size` en el estado terminado de styles.css. */
-const SMALLEST_TAPE = 0.56;
+/** Un ciclo de salto en styles.css, con margen. */
+const HOP_MS = 1500;
 
 let state: State = "idle";
 let result: Compressed | null = null;
@@ -70,14 +71,14 @@ function toAppError(error: unknown): AppError {
 
 // ----------------------------------------------------------------- estados
 
-function show(next: State, title: string, subtitle = "") {
+function show(next: State, title: string, subtitle = "", note = "") {
   state = next;
   document.body.dataset.state = next;
   document.body.classList.remove("dragging");
-  document.body.style.removeProperty("--size");
   document.body.style.removeProperty("--progress");
   $("title").textContent = title;
   $("subtitle").textContent = subtitle;
+  $("note").textContent = note;
   $("working").hidden = next !== "working";
   $("choices").hidden = next !== "done";
 }
@@ -86,9 +87,9 @@ const showIdle = (message = "") => show("idle", "Arrastra un video", message);
 
 function showProgress(p: Progress) {
   if (state !== "working") return;
-  // El medidor de la base se llena y el casete encoge, sin enseñar cifras.
+  // La película bajo la fresa se aplana según el progreso real.
   document.body.style.setProperty("--progress", p.progress.toFixed(4));
-  document.body.style.setProperty("--size", (1 - p.progress * (1 - SMALLEST_TAPE)).toFixed(3));
+  $("percent").textContent = percent.format(p.progress);
   $("meter").ariaValueNow = String(Math.round(p.progress * 100));
   $("d-original").textContent = formatSize(p.original_size);
   $("d-final").textContent = 
@@ -96,6 +97,16 @@ function showProgress(p: Progress) {
   $("d-progress").textContent = percent.format(p.progress);
   $("d-encoder").textContent = p.encoder;
   $("d-eta").textContent = formatTime(p.eta_seconds);
+}
+
+/** Espera a que la fresa esté en el punto más alto, para que la caída final
+ *  enlace con el salto en curso. */
+function topOfHop(): Promise<void> {
+  return new Promise((resolve) => {
+    const ride = document.querySelector(".ride")!;
+    ride.addEventListener("animationiteration", () => resolve(), { once: true });
+    setTimeout(resolve, HOP_MS);
+  });
 }
 
 async function start(inputPath: string) {
@@ -108,10 +119,14 @@ async function start(inputPath: string) {
     $(id).textContent = "–";
   }
   $("meter").ariaValueNow = "0";
+  $("percent").textContent = percent.format(0);
   cancel.disabled = false;
   show("working", "Comprimiendo…");
   try {
     result = await invoke<Compressed>("compress_video", { inputPath });
+    document.body.style.setProperty("--progress", "1");
+    $("percent").textContent = percent.format(1);
+    await topOfHop();
     // Cancelaron justo cuando terminaba: el temporal ya no existe.
     if (cancel.disabled) return showIdle();
     const saved = 1 - result.final_size / result.original_size;
@@ -119,6 +134,9 @@ async function start(inputPath: string) {
       "done",
       `${percent.format(saved)} más ligero`,
       `${formatSize(result.original_size)} → ${formatSize(result.final_size)}`,
+      result.modest_saving
+        ? "Este video ya estaba bastante optimizado, pero se logró reducir un poco más."
+        : "",
     );
   } catch (error) {
     const { code, message } = toAppError(error);
@@ -143,6 +161,7 @@ async function finish(command: "replace_original" | "save_copy") {
     setTimeout(() => state === "saved" && showIdle(), SAVED_FEEDBACK_MS);
   } catch (error) {
     $("subtitle").textContent = toAppError(error).message;
+    $("note").textContent = "";
   } finally {
     replace.disabled = copy.disabled = false;
   }

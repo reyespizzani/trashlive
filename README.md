@@ -128,10 +128,13 @@ instaladores quedan como artefactos de esa ejecución.
 | `src-tauri/tauri.release.conf.json` | Lo que solo se aplica a los instaladores: FFmpeg, licencias y firma |
 | `scripts/fetch-ffmpeg.mjs` | Descarga FFmpeg para incluirlo en la app |
 | `.github/workflows/release.yml` | Compilación y publicación |
-| `app-icon.svg` | Icono fuente (`npx tauri icon app-icon.svg` regenera el resto) |
+| `app-icon.svg`, `app-icon-small.svg` | Iconos fuente, para tamaños grandes y pequeños (`npm run icons` regenera el resto) |
 
 ## Licencias de terceros
 
 Los instaladores incluyen `ffmpeg` y `ffprobe`, distribuidos bajo la GPL v3. Los
 detalles y el origen del código están en
 [src-tauri/licenses/FFMPEG.txt](src-tauri/licenses/FFMPEG.txt).
+
+La tipografía es [Jost](https://github.com/indestructible-type/Jost), con licencia
+[SIL OFL 1.1](src-tauri/licenses/JOST-OFL.txt).

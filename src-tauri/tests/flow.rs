@@ -183,13 +183,40 @@ fn low_bitrate_videos_are_attempted() {
 fn optimized_videos_are_left_intact() {
     let dir = tempfile::tempdir().unwrap();
     let input = dir.path().join("exprimido.mp4");
-    let source = ["-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=6,noise=alls=40:allf=t"];
+    let source = ["-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=10,noise=alls=40:allf=t"];
     ffmpeg(&[&source[..], &["-c:v", "libx264", "-preset", "veryfast", "-b:v", "600k"]].concat(), &input);
     let original = fs::read(&input).unwrap();
 
     let output = dir.path().join("out.mp4");
-    let error = compress(&input, &output, &Cancel::default(), |_| {}).unwrap_err();
+    let mut reached = 0.0;
+    let error =
+        compress(&input, &output, &Cancel::default(), |p| reached = p.progress).unwrap_err();
     assert_eq!(error.code, "no_gain");
+    assert!((0.5..1.0).contains(&reached), "debía cortar a mitad: {reached}");
     assert!(!output.exists());
     assert_eq!(fs::read(&input).unwrap(), original);
+}
+
+/// Ahorro de entre un 2 % y un 10 %: se ofrece, con aviso.
+#[test]
+fn modest_savings_are_offered_with_a_note() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = ["-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=2,noise=alls=10:allf=t"];
+    let output = dir.path().join("out.mp4");
+    // Cuánto ahorra una segunda pasada depende de la versión de x264, así que se
+    // recorren varias calidades de partida en vez de fijar una.
+    let savings: Vec<_> = ["23.5", "24.25", "25", "25.75"]
+        .iter()
+        .filter_map(|crf| {
+            let input = dir.path().join(format!("{crf}.mp4"));
+            ffmpeg(&[&source[..], &["-c:v", "libx264", "-crf", crf]].concat(), &input);
+            let done = compress(&input, &output, &Cancel::default(), |_| {}).ok()?;
+            let original = done.original_size as f64;
+            let saving = (original - done.final_size as f64) / original;
+            assert!(saving >= 0.02, "{done:?}");
+            assert_eq!(done.modest_saving, saving < 0.10, "{done:?}");
+            Some(saving)
+        })
+        .collect();
+    assert!(savings.iter().any(|s| *s < 0.10), "{savings:?}");
 }

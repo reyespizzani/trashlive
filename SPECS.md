@@ -7,14 +7,14 @@ ajustes, cola ni biblioteca. Un video cada vez y dos salidas posibles.
 
 ## Flujo de usuario
 
-1. **Reposo.** La prensa espera levantada sobre un marco que respira. Al pasar por
-   encima se ilumina, y al arrastrar un archivo se vuelve ámbar.
-2. **Comprimiendo.** La prensa aplasta un casete de video, que encoge a medida que
-   avanza. El progreso se ve en el medidor de la base. Hay dos acciones discretas:
-   `Mostrar detalles` y `Cancelar`.
-3. **Terminado.** La prensa se levanta, luz y medidor pasan a verde y se ve cuánto
-   adelgazó, con dos botones: **Reemplazar** y **Guardar copia**. Tras elegir, un
-   mensaje breve y vuelta al reposo.
+1. **Reposo.** Una fresa espera de pie sobre la compresora: respira, parpadea y
+   saluda al acercarse. Al arrastrar un archivo se balancea con los brazos en alto.
+2. **Comprimiendo.** La fresa salta sobre la compresora y aplasta la película plegada
+   que hay debajo, que se hace más fina a medida que avanza. El porcentaje aparece en
+   la base. Hay dos acciones discretas: `Mostrar detalles` y `Cancelar`.
+3. **Terminado.** La fresa cae en pose de victoria y se ve cuánto adelgazó, con dos
+   botones: **Reemplazar** y **Guardar copia**. Tras elegir, un mensaje breve y vuelta
+   al reposo.
 
 Los errores aparecen como texto bajo el título, en reposo o junto a los botones si
 falla el guardado, para poder reintentar.
@@ -62,7 +62,8 @@ Frontend (index.html + src/)          Backend (src-tauri/src/)
 Evento `compression-progress`: `progress` (0 a 1), `original_size`,
 `estimated_or_final_size` (nulo hasta tener datos), `encoder` y `eta_seconds`.
 `progress` nunca retrocede y se mide en fotogramas, porque el tiempo que informa
-FFmpeg puede ser el del audio.
+FFmpeg puede ser el del audio. Si hay un segundo intento, ocupa el tramo que
+faltaba.
 
 Errores: `{ code, message }`, con `code` igual a `failed`, `cancelled`,
 `already_light` (ya lo comprimió Trashlive) o `no_gain` (no se ahorra lo suficiente).
@@ -94,9 +95,19 @@ oportunidad si el hardware falla o no ahorra lo suficiente.
 - **Entrada:** solo se rechaza sin intentarlo un video que ya comprimió Trashlive. Se
   reconoce porque su pista de video se llama `Trashlive`, y así no se degrada en cada
   pasada.
-- **Salida:** el resultado debe pesar al menos un 10 % menos. Si no, se descarta, el
-  original queda intacto y se explica. FFmpeg se detiene en cuanto lo escrito supera
-  ese límite, sin esperar al final.
+- **Salida:** depende del ahorro real.
+
+  | Ahorro | Qué ocurre |
+  | --- | --- |
+  | 10 % o más | Se ofrecen los dos botones |
+  | Entre 2 % y 10 % | Igual, con una nota: el video ya estaba bastante optimizado |
+  | Menos de 2 % | Se descarta, el original queda intacto y se explica |
+
+- **Corte temprano:** solo se abandona con al menos la mitad procesada y un tamaño
+  proyectado del 115 % del original o más. Antes, una intro pesada daría falsos
+  positivos.
+- Al hardware se le exige el 10 %. Si a mitad no lo proyecta, se cambia a `libx264`,
+  que puede conseguir más con el mismo video.
 
 ### Qué se conserva
 
@@ -137,14 +148,21 @@ sin ese permiso, aunque el Finder puede no ofrecer "Volver a poner".
 ## Decisiones de UX
 
 - Cero ajustes técnicos. Los números van detrás de `Mostrar detalles`.
-- El avance se nota en el medidor de la base y en el casete que encoge, sin cifras.
+- Sin barra de progreso: el avance es la película que se aplana y un porcentaje
+  discreto en la base.
 - Exactamente dos botones al final. `Esc` descarta el resultado sin tocar el
   original; cerrar la ventana hace lo mismo.
-- Con "Reducir movimiento" activado, la prensa se queda quieta y solo avanza el medidor.
-- Paleta única oscura en todos los sistemas: el metal de la prensa está pensado para
-  ese fondo.
-- Todo es SVG y CSS, sin imágenes ni filtros. Placa y casete comparten curvas de
-  animación mientras se tocan, para no separarse ni solaparse.
+- Con "Reducir movimiento" activado, la fresa se queda quieta y solo avanzan la
+  película y el porcentaje.
+- Estilo de póster de esquí Art Déco: colores planos y formas facetadas, sin
+  degradados. El volumen sale de combinar planos claros y oscuros. Paleta única en todos
+  los sistemas.
+- Todo es SVG y CSS, sin imágenes ni filtros. Fresa, plataforma y película comparten
+  curvas de animación mientras se tocan, para no separarse ni solaparse.
+- La tipografía (Jost) va incluida para que los textos midan lo mismo en Windows y
+  macOS.
+- El icono tiene dos dibujos: con cara para tamaños grandes y simplificado para 50 px o
+  menos, donde los detalles serían ruido.
 - macOS siempre muestra una barra de menú, así que se deja un único menú mínimo. En
   Windows no hay ninguno.
 
