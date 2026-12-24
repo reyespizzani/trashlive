@@ -8,7 +8,6 @@ interface Progress {
   progress: number;
   original_size: number;
   estimated_or_final_size: number | null;
-  encoder: string;
   eta_seconds: number | null;
 }
 
@@ -18,7 +17,6 @@ interface Compressed {
   original_size: number;
   final_size: number;
   modest_saving: boolean;
-  encoder: string;
 }
 
 interface AppError {
@@ -34,15 +32,15 @@ const copy = $<HTMLButtonElement>("copy");
 const details = $("details");
 
 const SAVED_FEEDBACK_MS = 2100;
-/** Un ciclo de salto en styles.css, con margen. */
+/** One hop cycle in styles.css, with some margin. */
 const HOP_MS = 1500;
 
 let state: State = "idle";
 let result: Compressed | null = null;
 
-// ---------------------------------------------------------------- formatos
+// -------------------------------------------------------------- formatting
 
-const percent = new Intl.NumberFormat("es", { style: "percent", maximumFractionDigits: 0 });
+const percent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 0 });
 
 function formatSize(bytes: number): string {
   const units = ["B", "kB", "MB", "GB", "TB"];
@@ -51,25 +49,25 @@ function formatSize(bytes: number): string {
     bytes /= 1000;
     unit++;
   }
-  return `${bytes.toLocaleString("es", { maximumSignificantDigits: 3 })} ${units[unit]}`;
+  return `${bytes.toLocaleString("en", { maximumSignificantDigits: 3 })} ${units[unit]}`;
 }
 
 function formatTime(seconds: number | null): string {
-  if (seconds === null) return "Calculando…";
+  if (seconds === null) return "Calculating…";
   const s = Math.ceil(seconds);
   return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
 }
 
 const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
-/** Un error de Tauri que no venga de nuestros comandos llega como texto. */
+/** Tauri errors that do not come from our own commands arrive as text. */
 function toAppError(error: unknown): AppError {
   return typeof error === "object" && error !== null && "message" in error
     ? (error as AppError)
     : { code: "failed", message: String(error) };
 }
 
-// ----------------------------------------------------------------- estados
+// ------------------------------------------------------------------ states
 
 function show(next: State, title: string, subtitle = "", note = "") {
   state = next;
@@ -83,24 +81,23 @@ function show(next: State, title: string, subtitle = "", note = "") {
   $("choices").hidden = next !== "done";
 }
 
-const showIdle = (message = "") => show("idle", "Arrastra un video", message);
+const showIdle = (message = "") => show("idle", "Drop a video", message);
 
 function showProgress(p: Progress) {
   if (state !== "working") return;
-  // La película bajo la fresa se aplana según el progreso real.
+  // The film under the strawberry flattens with the actual progress.
   document.body.style.setProperty("--progress", p.progress.toFixed(4));
   $("percent").textContent = percent.format(p.progress);
   $("meter").ariaValueNow = String(Math.round(p.progress * 100));
   $("d-original").textContent = formatSize(p.original_size);
-  $("d-final").textContent = 
-    p.estimated_or_final_size === null ? "Calculando…" : formatSize(p.estimated_or_final_size);
+  $("d-final").textContent =
+    p.estimated_or_final_size === null ? "Calculating…" : formatSize(p.estimated_or_final_size);
   $("d-progress").textContent = percent.format(p.progress);
-  $("d-encoder").textContent = p.encoder;
   $("d-eta").textContent = formatTime(p.eta_seconds);
 }
 
-/** Espera a que la fresa esté en el punto más alto, para que la caída final
- *  enlace con el salto en curso. */
+/** Waits for the strawberry to reach its highest point, so the final landing
+ *  continues the current hop. */
 function topOfHop(): Promise<void> {
   return new Promise((resolve) => {
     const ride = document.querySelector(".ride")!;
@@ -112,30 +109,30 @@ function topOfHop(): Promise<void> {
 async function start(inputPath: string) {
   if (state === "working") return;
   if (state === "done") {
-    $("subtitle").textContent = "Elige primero qué hacer con este video.";
+    $("subtitle").textContent = "Choose what to do with this video first.";
     return;
   }
-  for (const id of ["d-original", "d-final", "d-progress", "d-encoder", "d-eta"]) {
+  for (const id of ["d-original", "d-final", "d-progress", "d-eta"]) {
     $(id).textContent = "–";
   }
   $("meter").ariaValueNow = "0";
   $("percent").textContent = percent.format(0);
   cancel.disabled = false;
-  show("working", "Comprimiendo…");
+  show("working", "Compressing…");
   try {
     result = await invoke<Compressed>("compress_video", { inputPath });
     document.body.style.setProperty("--progress", "1");
     $("percent").textContent = percent.format(1);
     await topOfHop();
-    // Cancelaron justo cuando terminaba: el temporal ya no existe.
+    // Cancelled just as it was finishing: the temporary file is already gone.
     if (cancel.disabled) return showIdle();
     const saved = 1 - result.final_size / result.original_size;
     show(
       "done",
-      `${percent.format(saved)} más ligero`,
+      `${percent.format(saved)} smaller`,
       `${formatSize(result.original_size)} → ${formatSize(result.final_size)}`,
       result.modest_saving
-        ? "Este video ya estaba bastante optimizado, pero se logró reducir un poco más."
+        ? "This video was already well optimized, but we still made it a little smaller."
         : "",
     );
   } catch (error) {
@@ -154,9 +151,9 @@ async function finish(command: "replace_original" | "save_copy") {
     });
     result = null;
     if (command === "replace_original") {
-      show("saved", "¡Reemplazado!", "El original está en la papelera.");
+      show("saved", "Replaced!", "The original is in the trash.");
     } else {
-      show("saved", "¡Copia guardada!", fileName(placed));
+      show("saved", "Copy saved!", fileName(placed));
     }
     setTimeout(() => state === "saved" && showIdle(), SAVED_FEEDBACK_MS);
   } catch (error) {
@@ -167,11 +164,11 @@ async function finish(command: "replace_original" | "save_copy") {
   }
 }
 
-// ----------------------------------------------------------------- eventos
+// ------------------------------------------------------------------ events
 
 toggle.addEventListener("click", () => {
   details.hidden = !details.hidden;
-  toggle.textContent = details.hidden ? "Mostrar detalles" : "Ocultar detalles";
+  toggle.textContent = details.hidden ? "Show details" : "Hide details";
   toggle.setAttribute("aria-expanded", String(!details.hidden));
 });
 
@@ -183,7 +180,7 @@ cancel.addEventListener("click", () => {
 replace.addEventListener("click", () => finish("replace_original"));
 copy.addEventListener("click", () => finish("save_copy"));
 
-// Con dos botones no cabe un "Descartar": Esc tira el resultado sin tocar el original.
+// There is no "Discard" button: Esc drops the result and leaves the original alone.
 window.addEventListener("keydown", async (event) => {
   if (event.key !== "Escape" || state !== "done" || replace.disabled) return;
   result = null;

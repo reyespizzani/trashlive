@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- Versión para 16-50 px: sin cara ni rayos. A 16 px cada píxel son 64 unidades, y
-       los bordes principales caen en esa cuadrícula para que salgan nítidos. -->
+  <!-- Version for 16-50 px: no face or rays. At 16 px each pixel is 64 units, and the
+       main edges sit on that grid so they stay crisp. -->
   <rect x="64" y="64" width="896" height="896" rx="180" fill="#141b2d"/>
   <path fill="#f4ece1" stroke="#f4ece1" stroke-width="64" stroke-linejoin="round" d="M512 864 256 576l-32-192 160-64h256l160 64-32 192z"/>
   <path fill="#d95d39" d="M512 864 256 576l-32-192 160-64h128z"/>

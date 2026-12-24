@@ -1,14 +1,14 @@
-Trashlive incluye los programas ffmpeg y ffprobe 9.1 sin modificar. La app los
-ejecuta como procesos independientes.
+Trashlive includes the unmodified ffmpeg and ffprobe 9.1 programs. The app runs
+them as separate processes.
 
-FFmpeg es software libre de los desarrolladores de FFmpeg (https://ffmpeg.org).
-Estas compilaciones incluyen componentes GPL, como x264 y x265, y se distribuyen
-bajo la GNU General Public License, versión 3. El texto está en GPL-3.0.txt.
+FFmpeg is free software by the FFmpeg developers (https://ffmpeg.org). These builds
+include GPL components, such as x264 and x265, and are distributed under the GNU
+General Public License, version 3. The full text is in GPL-3.0.txt.
 
-Compilaciones
+Builds
   macOS:   https://ffmpeg.martin-riedl.de
   Windows: https://www.gyan.dev/ffmpeg/builds
 
-Código fuente
+Source code
   FFmpeg 9.1: https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
-  Las páginas de las compilaciones detallan las versiones de cada biblioteca.
+  The build pages list the version of every library.

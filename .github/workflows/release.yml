@@ -1,8 +1,8 @@
 name: Release
 
-# Un tag v* compila los instaladores y los deja en un borrador de release.
-# Lanzado a mano, solo compila: los instaladores quedan como artefactos de la
-# ejecución, útil para probarlos antes de publicar una versión.
+# A v* tag builds the installers and leaves them in a draft release.
+# When run by hand it only builds: the installers are kept as artifacts of the run,
+# which is useful to try them before publishing a version.
 on:
   push:
     tags: ["v*"]
@@ -38,12 +38,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Comprobar que el tag coincide con la versión de la app
+      - name: Check that the tag matches the app version
         if: github.ref_type == 'tag'
         run: |
           version=$(node -p "require('./src-tauri/tauri.conf.json').version")
           if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::El tag es $GITHUB_REF_NAME pero tauri.conf.json dice $version"
+            echo "::error::The tag is $GITHUB_REF_NAME but tauri.conf.json says $version"
             exit 1
           fi
 
@@ -62,11 +62,11 @@ jobs:
 
       - run: npm ci
 
-      - name: Descargar FFmpeg (sidecar)
+      - name: Download FFmpeg (sidecar)
         run: npm run ffmpeg:fetch -- ${{ matrix.target }}
 
-      # Las pruebas usan el mismo FFmpeg que irá en el instalador.
-      - name: Poner ese FFmpeg en el PATH
+      # The tests use the same FFmpeg that ships in the installer.
+      - name: Add that FFmpeg to the PATH
         run: |
           mkdir -p "$RUNNER_TEMP/ffmpeg"
           for file in src-tauri/binaries/*-${{ matrix.target }}*; do
@@ -75,12 +75,12 @@ jobs:
           done
           echo "$RUNNER_TEMP/ffmpeg" >> "$GITHUB_PATH"
 
-      - name: Pruebas
+      - name: Tests
         run: |
           npm run build
           cargo test --manifest-path src-tauri/Cargo.toml
 
-      - name: Compilar instaladores
+      - name: Build installers
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -89,16 +89,20 @@ jobs:
             --target ${{ matrix.target }}
             --bundles ${{ matrix.bundles }}
             --config src-tauri/tauri.release.conf.json
-          # Sin tagName no se crea ninguna release.
+          # Without a tagName no release is created.
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           releaseName: Trashlive ${{ github.ref_name }}
           releaseDraft: true
           uploadUpdaterJson: false
           uploadWorkflowArtifacts: ${{ github.ref_type != 'tag' }}
           releaseBody: |
-            ## Descarga
+            ## Download
 
-            - **Windows (x64):** el archivo `-setup.exe`. El `.msi` es para instalaciones administradas.
-            - **macOS (Apple Silicon):** el archivo `.dmg`.
+            - **Windows (x64):** the `-setup.exe` file. The `.msi` is meant for managed installs.
+            - **macOS (Apple Silicon):** the `.dmg` file.
 
-            FFmpeg ya viene incluido. Los instaladores aún no están firmados; [aquí se explica cómo abrirlos](https://github.com/${{ github.repository }}#descarga-e-instalación).
+            FFmpeg is included. The installers are not signed yet; [here is how to open them](https://github.com/${{ github.repository }}#download-and-install).
+
+      - name: Check that the executable has the current icon
+        if: runner.os == 'Windows'
+        run: node scripts/check-exe-icon.mjs src-tauri/target/${{ matrix.target }}/release/trashlive.exe

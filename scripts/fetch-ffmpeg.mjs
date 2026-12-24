@@ -1,11 +1,11 @@
-// Descarga ffmpeg y ffprobe estáticos a src-tauri/binaries/ con el nombre que
-// exige Tauri para los sidecars: <nombre>-<target-triple>[.exe]
+// Downloads static ffmpeg and ffprobe builds to src-tauri/binaries/ with the name
+// Tauri requires for sidecars: <name>-<target-triple>[.exe]
 //
-//   npm run ffmpeg:fetch                      (para esta máquina)
+//   npm run ffmpeg:fetch                      (for this machine)
 //   npm run ffmpeg:fetch -- <target-triple>
 //
-// Las versiones y los SHA-256 están fijados. Para actualizar FFmpeg hay que
-// cambiar ambos aquí y la versión en src-tauri/licenses/FFMPEG.txt.
+// Versions and SHA-256 hashes are pinned. To update FFmpeg, change both here and
+// the version in src-tauri/licenses/FFMPEG.txt.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 const RIEDL = "https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1";
 const GYAN = "https://github.com/GyanD/codexffmpeg/releases/download/9.1";
 
-/** Cada archivo comprimido, y qué ruta interna corresponde a cada programa. */
+/** Each archive, and which inner path holds each program. */
 const SOURCES = {
   "aarch64-apple-darwin": [
     {
@@ -48,12 +48,12 @@ const hostTriple = () => /host: (\S+)/.exec(execFileSync("rustc", ["-vV"], { enc
 const target = process.argv[2] ?? hostTriple();
 const sources = SOURCES[target];
 if (!sources) {
-  console.error(`No hay FFmpeg configurado para ${target}. Disponibles: ${Object.keys(SOURCES).join(", ")}`);
+  console.error(`No FFmpeg configured for ${target}. Available: ${Object.keys(SOURCES).join(", ")}`);
   process.exit(1);
 }
 
-// bsdtar abre .zip y viene de serie en macOS y Windows. En Windows se usa la ruta
-// completa porque Git Bash antepone GNU tar, que no sabe hacerlo.
+// bsdtar opens .zip files and ships with macOS and Windows. The full path is used on
+// Windows because Git Bash puts GNU tar first, which can't open them.
 const tar =
   process.platform === "win32" ? join(process.env.SystemRoot, "System32", "tar.exe") : "/usr/bin/tar";
 const extension = target.includes("windows") ? ".exe" : "";
@@ -63,15 +63,15 @@ const work = mkdtempSync(join(tmpdir(), "trashlive-ffmpeg-"));
 try {
   mkdirSync(binaries, { recursive: true });
   for (const { url, sha256, files } of sources) {
-    console.log(`Descargando ${url}`);
+    console.log(`Downloading ${url}`);
     const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url} respondió ${response.status}`);
+    if (!response.ok) throw new Error(`${url} responded ${response.status}`);
     const data = Buffer.from(await response.arrayBuffer());
     const actual = createHash("sha256").update(data).digest("hex");
     if (actual !== sha256) {
-      throw new Error(`El SHA-256 de ${url} no coincide.\n  esperado ${sha256}\n  recibido ${actual}`);
+      throw new Error(`SHA-256 mismatch for ${url}.\n  expected ${sha256}\n  received ${actual}`);
     }
-    const archive = join(work, "archivo.zip");
+    const archive = join(work, "archive.zip");
     writeFileSync(archive, data);
     for (const [name, inner] of Object.entries(files)) {
       execFileSync(tar, ["-xf", archive, "-C", work, inner]);

@@ -1,195 +1,198 @@
-# Especificación
+# Specification
 
-## Producto
+## Product
 
-Una sola tarea: que un video pese menos sin tener que saber de video. No hay
-ajustes, cola ni biblioteca. Un video cada vez y dos salidas posibles.
+One single task: make a video smaller without having to know anything about video. There
+are no settings, no queue and no library. One video at a time and two possible outcomes.
 
-## Flujo de usuario
+## User flow
 
-1. **Reposo.** Una fresa espera de pie sobre la compresora: respira, parpadea y
-   saluda al acercarse. Al arrastrar un archivo se balancea con los brazos en alto.
-2. **Comprimiendo.** La fresa salta sobre la compresora y aplasta la película plegada
-   que hay debajo, que se hace más fina a medida que avanza. El porcentaje aparece en
-   la base. Hay dos acciones discretas: `Mostrar detalles` y `Cancelar`.
-3. **Terminado.** La fresa cae en pose de victoria y se ve cuánto adelgazó, con dos
-   botones: **Reemplazar** y **Guardar copia**. Tras elegir, un mensaje breve y vuelta
-   al reposo.
+1. **Idle.** A strawberry stands on the press: it breathes, blinks and waves when the
+   pointer comes close. While a file is dragged over the window it sways with its arms up.
+2. **Working.** The strawberry jumps on the press and squashes the folded film
+   underneath, which gets thinner as the work advances. The percentage is shown on the
+   base. There are two quiet actions: `Show details` and `Cancel`.
+3. **Done.** The strawberry lands in a victory pose and the saving is shown, with two
+   buttons: **Replace** and **Save copy**. After choosing, a short message and back to
+   idle.
 
-Los errores aparecen como texto bajo el título, en reposo o junto a los botones si
-falla el guardado, para poder reintentar.
+Errors appear as text under the title, either in idle or next to the buttons if saving
+fails, so the user can retry.
 
-### Cómo llega el video
+### How the video arrives
 
-| Vía | Mecanismo |
+| Path | Mechanism |
 | --- | --- |
-| Soltar en la ventana | `onDragDropEvent` del webview |
-| Soltar sobre el `.exe` (Windows) | Argumento de línea de comandos |
-| Soltar en el Dock o "Abrir con" (macOS) | `RunEvent::Opened` |
+| Dropped on the window | The webview's `onDragDropEvent` |
+| Dropped on the `.exe` (Windows) | Command line argument |
+| Dropped on the Dock or "Open With" (macOS) | `RunEvent::Opened` |
 
-Las dos últimas pueden llegar antes de que cargue la interfaz. Por eso el backend
-guarda la ruta y el frontend la recoge con `take_pending_file`, al arrancar y con
-cada evento `file-opened`.
+The last two can arrive before the interface has loaded. That is why the backend stores
+the path and the frontend collects it with `take_pending_file`, on startup and on every
+`file-opened` event.
 
-Las asociaciones de archivo solo se declaran en `tauri.macos.conf.json`, con rango
-`Alternate`: el Dock las necesita y no cambian el reproductor por defecto. En
-Windows no se declaran porque el instalador sí se apropiaría de esas extensiones.
+File associations are only declared in `tauri.macos.conf.json`, with rank `Alternate`:
+the Dock needs them and they do not change the default player. They are not declared on
+Windows because the installer would take over those extensions.
 
-Si se sueltan varios archivos se toma el primero. Con un video en marcha o
-pendiente de decidir, no se acepta otro.
+If several files are dropped, the first one is used. While a video is being compressed or
+waiting for a decision, no other is accepted.
 
-## Arquitectura
+## Architecture
 
 ```
 Frontend (index.html + src/)          Backend (src-tauri/src/)
-  estados idle/working/done/saved       lib.rs     comandos, trabajo actual, cierre
+  states idle/working/done/saved        lib.rs     commands, current job, shutdown
         |  invoke                       ffmpeg.rs  ffprobe, encoder, ffmpeg
-        +------------------------->     files.rs   temporales, papelera, mover
+        +------------------------->     files.rs   temporary files, trash, moves
         <-------------------------+
            compression-progress
 ```
 
-### Comandos
+### Commands
 
-| Comando | Qué hace |
+| Command | What it does |
 | --- | --- |
-| `compress_video(input_path)` | Comprime a un temporal y devuelve rutas, tamaños y encoder |
-| `replace_original(original_path, temp_path)` | Original a la papelera y el ligero en su lugar |
-| `save_copy(original_path, temp_path)` | Guarda `nombre_light.mp4` junto al original |
-| `cancel_compression()` | Detiene FFmpeg o descarta el resultado, y borra el temporal |
-| `take_pending_file()` | Entrega el video recibido por argumento o por el Dock |
+| `compress_video(input_path)` | Compresses to a temporary file and returns paths and sizes |
+| `replace_original(original_path, temp_path)` | Original to the trash, compressed video in its place |
+| `save_copy(original_path, temp_path)` | Saves `name_trashlive.mp4` next to the original |
+| `cancel_compression()` | Stops FFmpeg or drops the result, and deletes the temporary file |
+| `take_pending_file()` | Hands over the video received as an argument or through the Dock |
 
-Evento `compression-progress`: `progress` (0 a 1), `original_size`,
-`estimated_or_final_size` (nulo hasta tener datos), `encoder` y `eta_seconds`.
-`progress` nunca retrocede y se mide en fotogramas, porque el tiempo que informa
-FFmpeg puede ser el del audio. Si hay un segundo intento, ocupa el tramo que
-faltaba.
+`compression-progress` event: `progress` (0 to 1), `original_size`,
+`estimated_or_final_size` (null until there is data) and `eta_seconds`. `progress` never
+goes back and is measured in frames, because the time FFmpeg reports may be the audio's.
+If there is a second attempt, it takes up the remaining stretch.
 
-Errores: `{ code, message }`, con `code` igual a `failed`, `cancelled`,
-`already_light` (ya lo comprimió Trashlive) o `no_gain` (no se ahorra lo suficiente).
+Errors: `{ code, message }`, where `code` is `failed`, `cancelled`, `already_light`
+(already compressed by Trashlive) or `no_gain` (it does not save enough).
 
-## Compresión
+## Compression
 
 ### Encoder
 
-| Sistema | Orden |
+| System | Order |
 | --- | --- |
 | macOS | `h264_videotoolbox`, `libx264` |
 | Windows | `h264_nvenc`, `h264_qsv`, `libx264` |
 
-Que FFmpeg liste un encoder no significa que el equipo tenga ese hardware, así que
-la primera vez se codifican unos fotogramas de prueba.
+FFmpeg listing an encoder does not mean the computer has that hardware, so a few test
+frames are encoded the first time.
 
-El hardware es más rápido, pero a la misma calidad genera archivos de hasta el doble.
-Por eso solo se usa con videos claramente pesados: más de 9 Mb/s a 1080p30, creciendo
-con `(píxeles × fps)^0,75`. El resto va directo a `libx264`, que también es la segunda
-oportunidad si el hardware falla o no ahorra lo suficiente.
+Hardware is faster, but at the same quality its files are up to twice the size. That is
+why it is only used for clearly heavy videos: over 9 Mb/s at 1080p30, growing with
+`(pixels × fps)^0.75`. Everything else goes straight to `libx264`, which is also the
+second chance if the hardware fails or does not save enough.
 
-### Calidad
+On Windows FFmpeg runs at below-normal priority, so the interface stays smooth while
+`libx264` uses every core.
 
-- Calidad constante, sin objetivo ni techo de bitrate: `libx264` con CRF 23 y valores
-  parecidos en hardware (`-q:v 65` en VideoToolbox, `-cq 24` en NVENC y
-  `-global_quality 24` en QSV).
-- La resolución y los fps no cambian. "Reemplazar" no debe quitar resolución sin
-  avisar.
-- **Entrada:** solo se rechaza sin intentarlo un video que ya comprimió Trashlive. Se
-  reconoce porque su pista de video se llama `Trashlive`, y así no se degrada en cada
-  pasada.
-- **Salida:** depende del ahorro real.
+### Quality
 
-  | Ahorro | Qué ocurre |
+- Constant quality, with no bitrate target or ceiling: `libx264` with CRF 23 and similar
+  values on hardware (`-q:v 65` on VideoToolbox, `-cq 24` on NVENC and
+  `-global_quality 24` on QSV).
+- Resolution and frame rate do not change. "Replace" must not reduce the resolution
+  without warning.
+- **Input:** only a video already compressed by Trashlive is rejected without trying. It
+  is recognized because its video track is named `Trashlive`, so it does not degrade
+  with every pass.
+- **Output:** depends on the actual saving.
+
+  | Saving | What happens |
   | --- | --- |
-  | 10 % o más | Se ofrecen los dos botones |
-  | Entre 2 % y 10 % | Igual, con una nota: el video ya estaba bastante optimizado |
-  | Menos de 2 % | Se descarta, el original queda intacto y se explica |
+  | 10% or more | Both buttons are offered |
+  | Between 2% and 10% | Same, with a note: the video was already well optimized |
+  | Less than 2% | The result is dropped, the original stays intact and the reason is shown |
 
-- **Corte temprano:** solo se abandona con al menos la mitad procesada y un tamaño
-  proyectado del 115 % del original o más. Antes, una intro pesada daría falsos
-  positivos.
-- Al hardware se le exige el 10 %. Si a mitad no lo proyecta, se cambia a `libx264`,
-  que puede conseguir más con el mismo video.
+- **Early stop:** it only gives up with at least half of the video processed and a
+  projected size of 115% of the original or more. Any earlier, a heavy intro would cause
+  false positives.
+- Hardware has to reach 10%. If halfway through it is not on track, it switches to
+  `libx264`, which can save more on the same video.
 
-### Qué se conserva
+### What is kept
 
-Todas las pistas de audio (AAC ligero se copia, el resto pasa a AAC 160 kb/s), los
-subtítulos de texto, los metadatos y la rotación. El MP4 lleva `+faststart`.
+Every audio track (light AAC is copied, the rest is converted to 160 kb/s AAC), text
+subtitles, metadata and rotation. The MP4 has `+faststart`.
 
-### Comprobación
+### Verification
 
-Antes de ofrecer los botones se inspecciona el resultado. Si dura menos que el
-original, se descarta y se informa.
+The result is inspected before the buttons are offered. If it is shorter than the
+original, it is dropped and the user is told.
 
-## Seguridad de los archivos
+## File safety
 
-- **Orden al reemplazar:** el ligero se mueve primero a la carpeta de destino,
-  después el original va a la papelera y por último se renombra. Disco lleno o falta
-  de permisos fallan con el original intacto.
-- **Nada se sobrescribe:** los destinos se reservan con creación exclusiva. Si el
-  nombre está ocupado se prueba `_2`, `_3`…
-- **Original modificado:** si cambió desde que empezó la compresión, no se
-  reemplaza.
-- **Rutas:** el backend solo acepta las del trabajo actual.
-- **Cierre:** al salir se detiene FFmpeg y se borra el temporal. Si hay un reemplazo
-  en curso, el cierre espera. Los huérfanos de un cierre forzado se borran pasadas
-  24 horas.
+- **Replacing order:** the compressed video is moved to the destination folder first, then
+  the original goes to the trash, and finally it is renamed. A full disk or missing
+  permissions fail with the original intact.
+- **Nothing is overwritten:** destinations are reserved with exclusive creation. If the
+  name is taken, `_2`, `_3`… are tried.
+- **Modified original:** if it changed since the compression started, it is not replaced.
+- **Paths:** the backend only accepts those of the current job.
+- **Quitting:** FFmpeg is stopped and the temporary file deleted. If a replacement is in
+  progress, quitting waits. Files orphaned by a forced quit are deleted after 24 hours.
 
-### Extensión al reemplazar
+### Extension when replacing
 
-El resultado siempre es MP4. MP4, M4V y MOV conservan nombre y extensión exactos.
-Los demás (MKV, AVI, WebM…) conservan el nombre y pasan a `.mp4`, porque un MP4 con
-extensión `.avi` puede no abrirse.
+The result is always MP4. MP4, M4V and MOV keep the exact name and extension. The rest
+(MKV, AVI, WebM…) keep the name and change to `.mp4`, because an MP4 with an `.avi`
+extension may not open.
 
-### Papelera en macOS
+### Trash on macOS
 
-La crate `trash` usa por defecto el Finder mediante AppleScript, lo que obliga a
-pedir permiso de automatización. Se usa su modo `NsFileManager`: la misma papelera
-sin ese permiso, aunque el Finder puede no ofrecer "Volver a poner".
+By default the `trash` crate drives the Finder through AppleScript, which requires the
+automation permission. Its `NsFileManager` mode is used instead: the same trash without
+that permission, although the Finder may not offer "Put Back".
 
-## Decisiones de UX
+## UX decisions
 
-- Cero ajustes técnicos. Los números van detrás de `Mostrar detalles`.
-- Sin barra de progreso: el avance es la película que se aplana y un porcentaje
-  discreto en la base.
-- Exactamente dos botones al final. `Esc` descarta el resultado sin tocar el
-  original; cerrar la ventana hace lo mismo.
-- Con "Reducir movimiento" activado, la fresa se queda quieta y solo avanzan la
-  película y el porcentaje.
-- Estilo de póster de esquí Art Déco: colores planos y formas facetadas, sin
-  degradados. El volumen sale de combinar planos claros y oscuros. Paleta única en todos
-  los sistemas.
-- Todo es SVG y CSS, sin imágenes ni filtros. Fresa, plataforma y película comparten
-  curvas de animación mientras se tocan, para no separarse ni solaparse.
-- La tipografía (Jost) va incluida para que los textos midan lo mismo en Windows y
-  macOS.
-- El icono tiene dos dibujos: con cara para tamaños grandes y simplificado para 50 px o
-  menos, donde los detalles serían ruido.
-- macOS siempre muestra una barra de menú, así que se deja un único menú mínimo. En
-  Windows no hay ninguno.
+- No technical settings. The numbers are behind `Show details`, and the encoder is not
+  among them: it means nothing to the user.
+- No progress bar: progress is the film being flattened and a small percentage on the
+  base.
+- Exactly two buttons at the end. `Esc` drops the result without touching the original;
+  closing the window does the same.
+- The animation always runs, even with the system's reduced motion setting on. It is how
+  the app shows it is working, and many Windows computers have "Animation effects" turned
+  off, which left the strawberry frozen.
+- Art Deco ski poster style: flat colors and faceted shapes, no gradients. Depth comes
+  from combining light and dark facets. A single palette on every system.
+- Everything is SVG and CSS, with no images or filters. Strawberry, platform and film
+  share animation curves while they touch, so they never come apart or overlap.
+- The typeface (Jost) is bundled so text measures the same on Windows and macOS.
+- The icon has two drawings: with a face for large sizes and simplified for 50 px and
+  below, where details would be noise.
+- macOS always shows a menu bar, so there is a single minimal menu. Windows has none.
 
-## Distribución
+## Distribution
 
-- **FFmpeg como sidecar.** Los instaladores llevan `ffmpeg` y `ffprobe` junto al
-  ejecutable. La app busca primero ahí y después en el PATH, así que en desarrollo
-  basta con tener FFmpeg instalado.
-- **Configuración aparte.** `externalBin` está en `tauri.release.conf.json` y no en
-  `tauri.conf.json`, porque Tauri no compila si faltan los binarios: `tauri dev` y
-  `cargo test` obligarían a descargarlos.
-- **Binarios fijados.** `scripts/fetch-ffmpeg.mjs` fija versión y SHA-256, y falla si
-  algo no coincide. No se suben al repositorio.
-- **CI.** Un tag `v*` prueba y compila en macOS y Windows, y deja un borrador de
-  release. Es borrador para no publicar una versión a medias si un sistema falla.
-- **Firma.** En macOS la app lleva firma ad-hoc, sin identidad. No evita el aviso de
-  Gatekeeper, pero sin ella Apple Silicon daría la app descargada por dañada.
-- **Licencia.** Ese FFmpeg es GPL v3. Se ejecuta como proceso aparte y se incluyen la
-  licencia y el origen del código.
+- **FFmpeg as a sidecar.** The installers place `ffmpeg` and `ffprobe` next to the
+  executable. The app looks there first and then in the PATH, so for development it is
+  enough to have FFmpeg installed.
+- **Separate configuration.** `externalBin` lives in `tauri.release.conf.json` and not in
+  `tauri.conf.json`, because Tauri does not compile if the binaries are missing:
+  `tauri dev` and `cargo test` would require downloading them.
+- **Pinned binaries.** `scripts/fetch-ffmpeg.mjs` pins version and SHA-256, and fails on
+  any mismatch. They are not committed.
+- **CI.** A `v*` tag tests and builds on macOS and Windows, and leaves a draft release. It
+  is a draft so that a version is not half published if one system fails.
+- **Windows icon.** Windows caches icons by file path, so an update would keep showing the
+  old one. The installer asks the shell to refresh them, and CI checks that the executable
+  contains the current icon.
+- **Signing.** On macOS the app has an ad-hoc signature, with no identity. It does not
+  avoid the Gatekeeper warning, but without it Apple Silicon would report the downloaded
+  app as damaged.
+- **License.** That FFmpeg is GPL v3. It runs as a separate process, and the license and
+  the source code links are included.
 
-## Limitaciones actuales
+## Current limitations
 
-- No hay versión para Mac con Intel ni para Windows en ARM.
-- El HDR pasa a 8 bits sin conversión de tono; el HDR10 puede verse apagado.
-- Los subtítulos de imagen (PGS, VobSub) se pierden al no caber en MP4.
+- There is no version for Intel Macs or Windows on ARM.
+- HDR is converted to 8 bits without tone mapping; HDR10 may look washed out.
+- Image subtitles (PGS, VobSub) are lost because they do not fit in MP4.
 
-## Siguientes pasos
+## Next steps
 
-- Certificados de firma en Windows, y firma y notarización en macOS.
-- `h264_amf` para tarjetas AMD en Windows; hoy usan `libx264`.
+- Signing certificates on Windows, and signing and notarization on macOS.
+- `h264_amf` for AMD cards on Windows; they use `libx264` today.

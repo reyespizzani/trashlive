@@ -1,6 +1,6 @@
-// Regenera src-tauri/icons a partir de los dos dibujos: app-icon.svg (con cara) y
-// app-icon-small.svg (simplificado), que se usa en 50 px o menos.
-// `tauri icon` solo admite un dibujo, así que se genera cada juego y se combinan.
+// Regenerates src-tauri/icons from the two drawings: app-icon.svg (with a face) and
+// app-icon-small.svg (simplified), used at 50 px and below.
+// `tauri icon` only takes one drawing, so each set is generated and then combined.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,7 +18,7 @@ const LARGE_PNG = [
   "Square71x71Logo.png", "Square89x89Logo.png", "Square107x107Logo.png", "Square142x142Logo.png",
   "Square150x150Logo.png", "Square284x284Logo.png", "Square310x310Logo.png",
 ];
-// 16 px, 16 px@2x y 32 px, con sus máscaras.
+// 16 px, 16 px@2x and 32 px, with their masks.
 const SMALL_ICNS = ["is32", "s8mk", "ic11", "il32", "l8mk"];
 
 function generate(svg) {
@@ -63,7 +63,7 @@ try {
   for (const name of SMALL_PNG) copyFileSync(join(small, name), join(icons, name));
 
   const smallLayers = new Map(icoLayers(join(small, "icon.ico")).map((l) => [l.size, l]));
-  // Se conserva el orden de Tauri: usa la primera capa como icono de la ventana.
+  // Same layer order as Tauri's own file.
   const layers = icoLayers(join(large, "icon.ico")).map((l) => (l.size <= 48 ? smallLayers.get(l.size) : l));
   writeIco(join(icons, "icon.ico"), layers);
 
@@ -74,7 +74,7 @@ try {
   const header = Buffer.from("icns\0\0\0\0", "latin1");
   header.writeUInt32BE(chunks.reduce((sum, c) => sum + c.length, 8), 4);
   writeFileSync(join(icons, "icon.icns"), Buffer.concat([header, ...chunks]));
-  console.log(`ICO: ${layers.map((l) => l.size).join(", ")} px · ICNS: ${chunks.length} bloques`);
+  console.log(`ICO: ${layers.map((l) => l.size).join(", ")} px · ICNS: ${chunks.length} chunks`);
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

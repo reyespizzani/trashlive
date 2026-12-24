@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,8 +10,8 @@
   <body data-state="idle">
     <div class="titlebar" data-tauri-drag-region></div>
 
-    <!-- Póster de colores planos: el volumen sale de los planos, sin degradados.
-         Lo que queda fuera del viewBox rellena las ventanas más anchas. -->
+    <!-- Flat-color poster: depth comes from facets, not gradients.
+         Whatever falls outside the viewBox fills wider windows. -->
     <svg class="stage" viewBox="0 0 360 304" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <path class="rays" d="M180 130L878 179 855 314zM180 130L806 442 733 559zM180 130L639 658 527 738zM180 130L402 794 268 824zM180 130L131 828 -4 805zM180 130L-132 756 -249 683zM180 130L-348 589 -428 477zM180 130L-484 352 -514 218zM180 130L-518 81 -495 -54zM180 130L-446 -182 -373 -299zM180 130L-279 -398 -167 -478zM180 130L-42 -534 92 -564zM180 130L229 -568 364 -545zM180 130L492 -496 609 -423zM180 130L708 -329 788 -217zM180 130L844 -92 874 42z" />
       <circle class="ring" cx="180" cy="130" r="121" />
@@ -20,7 +20,7 @@
 
       <g class="confetti"><path class="bit bit-a" style="--x: -78px; --y: -20px" d="M180 124l5 6-5 6-5-6z" /><path class="bit bit-b" style="--x: -62px; --y: -66px" d="M180 124l5 6-5 6-5-6z" /><path class="bit bit-c" style="--x: -30px; --y: -92px" d="M180 124l5 6-5 6-5-6z" /><path class="bit bit-a" style="--x: 8px; --y: -100px" d="M180 124l5 6-5 6-5-6z" /><path class="bit bit-b" style="--x: 40px; --y: -86px" d="M180 124l5 6-5 6-5-6z" /><path class="bit bit-c" style="--x: 70px; --y: -58px" d="M180 124l5 6-5 6-5-6z" /><path class="bit bit-a" style="--x: 84px; --y: -14px" d="M180 124l5 6-5 6-5-6z" /><path class="bit bit-c" style="--x: -92px; --y: -48px" d="M180 124l5 6-5 6-5-6z" /><path class="bit bit-b" style="--x: 96px; --y: -40px" d="M180 124l5 6-5 6-5-6z" /></g>
 
-      <!-- Compresora: base, película plegada y plataforma -->
+      <!-- Press: base, folded film and platform -->
       <g class="base">
         <path class="step" d="M72 294h216v10H72z" />
         <path class="block" d="M92 262h176v32H92z" />
@@ -37,7 +37,7 @@
         <g transform="translate(360 0) scale(-1 1)"><g class="shards"><path class="shard-a" d="M98 0 74 -12 80 -3z" /><path class="shard-b" d="M94 8 60 6 86 13z" /><path class="shard-a" d="M98 15 78 27 90 14z" /></g></g>
       </g></g>
 
-      <!-- La fresa. Coordenadas locales con los pies en (0, 0) -->
+      <!-- The strawberry. Local coordinates with its feet at (0, 0) -->
       <g transform="translate(180 250)">
         <g class="ride">
           <g class="sway">
@@ -74,29 +74,28 @@
 
     <main>
       <div role="status">
-        <p id="title" class="title">Arrastra un video</p>
+        <p id="title" class="title">Drop a video</p>
         <p id="subtitle" class="subtitle"></p>
         <p id="note" class="note"></p>
       </div>
 
       <div id="working" hidden>
-        <div id="meter" class="sr-only" role="progressbar" aria-label="Compresión" aria-valuemin="0" aria-valuemax="100"></div>
+        <div id="meter" class="sr-only" role="progressbar" aria-label="Compression" aria-valuemin="0" aria-valuemax="100"></div>
         <dl id="details" class="details" hidden>
-          <div><dt>Tamaño original</dt><dd id="d-original">–</dd></div>
-          <div><dt>Tamaño final aprox.</dt><dd id="d-final">–</dd></div>
-          <div><dt>Progreso</dt><dd id="d-progress">–</dd></div>
-          <div><dt>Encoder</dt><dd id="d-encoder">–</dd></div>
-          <div><dt>Tiempo restante</dt><dd id="d-eta">–</dd></div>
+          <div><dt>Original size</dt><dd id="d-original">–</dd></div>
+          <div><dt>Estimated final size</dt><dd id="d-final">–</dd></div>
+          <div><dt>Progress</dt><dd id="d-progress">–</dd></div>
+          <div><dt>Time left</dt><dd id="d-eta">–</dd></div>
         </dl>
         <div class="quiet-row">
-          <button id="toggle" class="quiet" type="button" aria-expanded="false" aria-controls="details">Mostrar detalles</button>
-          <button id="cancel" class="quiet" type="button">Cancelar</button>
+          <button id="toggle" class="quiet" type="button" aria-expanded="false" aria-controls="details">Show details</button>
+          <button id="cancel" class="quiet" type="button">Cancel</button>
         </div>
       </div>
 
       <div id="choices" class="choices" hidden>
-        <button id="replace" class="primary" type="button">Reemplazar</button>
-        <button id="copy" type="button">Guardar copia</button>
+        <button id="replace" class="primary" type="button">Replace</button>
+        <button id="copy" type="button">Save copy</button>
       </div>
     </main>
   </body>

@@ -1,5 +1,5 @@
-//! Operaciones sobre los archivos del usuario. Regla: en ningún punto puede
-//! perderse el original ni sobrescribirse un archivo ajeno.
+//! Operations on the user's files. The rule: at no point can the original be lost
+//! or someone else's file be overwritten.
 
 use std::{
     fs::{self, File, OpenOptions},
@@ -25,12 +25,12 @@ fn temp_dir() -> PathBuf {
 pub fn new_temp_path() -> Result<PathBuf> {
     let dir = temp_dir();
     fs::create_dir_all(&dir)
-        .map_err(|e| AppError::failed(format!("No se pudo crear el archivo temporal: {e}")))?;
+        .map_err(|e| AppError::failed(format!("Couldn't create the temporary file: {e}")))?;
     Ok(dir.join(format!("{}.mp4", unique_id())))
 }
 
-/// Borra temporales huérfanos de cierres forzados. Los recientes se respetan:
-/// pueden ser de otra ventana de la app.
+/// Deletes temporary files orphaned by forced quits. Recent ones are kept: they may
+/// belong to another instance of the app.
 pub fn clean_stale_temps() {
     for entry in fs::read_dir(temp_dir()).into_iter().flatten().flatten() {
         let age = entry.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
@@ -40,8 +40,8 @@ pub fn clean_stale_temps() {
     }
 }
 
-/// Mueve sin sobrescribir jamás: el destino se reserva con `create_new`.
-/// Funciona también entre discos distintos.
+/// Moves without ever overwriting: the destination is reserved with `create_new`.
+/// Also works across different disks.
 fn move_new(from: &Path, to: &Path) -> io::Result<()> {
     drop(OpenOptions::new().write(true).create_new(true).open(to)?);
     let moved = fs::rename(from, to).or_else(|_| {
@@ -56,7 +56,7 @@ fn move_new(from: &Path, to: &Path) -> io::Result<()> {
     moved
 }
 
-/// `dir/stem.mp4`, y si está ocupado `dir/stem_2.mp4`, `dir/stem_3.mp4`...
+/// `dir/stem.mp4`, or `dir/stem_2.mp4`, `dir/stem_3.mp4`... if it is taken.
 fn move_unique(from: &Path, dir: &Path, stem: &str) -> io::Result<PathBuf> {
     let mut n = 1;
     loop {
@@ -73,26 +73,26 @@ fn move_unique(from: &Path, dir: &Path, stem: &str) -> io::Result<PathBuf> {
 fn split(original: &Path) -> Result<(&Path, String)> {
     match (original.parent(), original.file_stem()) {
         (Some(dir), Some(stem)) => Ok((dir, stem.to_string_lossy().into_owned())),
-        _ => Err(AppError::failed("La ruta del original no es válida.")),
+        _ => Err(AppError::failed("The path of the original isn't valid.")),
     }
 }
 
 pub fn save_copy(original: &Path, temp: &Path) -> Result<PathBuf> {
     let (dir, stem) = split(original)?;
-    move_unique(temp, dir, &format!("{stem}_light"))
-        .map_err(|e| AppError::failed(format!("No se pudo guardar la copia: {e}")))
+    move_unique(temp, dir, &format!("{stem}_trashlive"))
+        .map_err(|e| AppError::failed(format!("Couldn't save the copy: {e}")))
 }
 
-/// El resultado siempre es MP4. MP4, M4V y MOV son la misma familia, así que
-/// conservan la ruta exacta; un MKV o AVI con un MP4 dentro mentiría sobre su
-/// contenido, de modo que esos conservan el nombre y cambian la extensión.
+/// The result is always MP4. MP4, M4V and MOV belong to the same family, so they keep
+/// the exact path; an MKV or AVI holding an MP4 would lie about its contents, so
+/// those keep the name and change the extension.
 fn keeps_extension(original: &Path) -> bool {
     original.extension().is_some_and(|ext| {
         ["mp4", "m4v", "mov"].iter().any(|known| ext.eq_ignore_ascii_case(known))
     })
 }
 
-/// Manda el original a la papelera y pone el ligero en su lugar.
+/// Sends the original to the trash and puts the compressed video in its place.
 pub fn replace_original(original: &Path, temp: &Path) -> Result<PathBuf> {
     replace_with(original, temp, |path| move_to_trash(path).map_err(|e| e.to_string()))
 }
@@ -104,18 +104,18 @@ fn replace_with(
 ) -> Result<PathBuf> {
     let (dir, stem) = split(original)?;
 
-    // Primero se lleva el ligero a la carpeta de destino. Así los fallos
-    // probables (disco lleno, sin permisos) ocurren con el original intacto, y
-    // tras la papelera solo queda renombrar dentro de la misma carpeta.
+    // The compressed video is moved to the destination folder first. That way the
+    // likely failures (disk full, no permission) happen with the original intact, and
+    // after the trash all that is left is a rename within the same folder.
     let staged = dir.join(format!(".trashlive-{}.mp4", unique_id()));
     move_new(temp, &staged)
-        .map_err(|e| AppError::failed(format!("No se pudo escribir en esa carpeta: {e}")))?;
+        .map_err(|e| AppError::failed(format!("Couldn't write to that folder: {e}")))?;
 
     if let Err(e) = trash(original) {
-        // Se devuelve a su sitio para poder reintentar o guardar una copia.
+        // Put it back so the user can retry or save a copy.
         let _ = move_new(&staged, temp);
         return Err(AppError::failed(format!(
-            "No se pudo mover el original a la papelera: {e}"
+            "Couldn't move the original to the trash: {e}"
         )));
     }
 
@@ -126,7 +126,7 @@ fn replace_with(
     };
     placed.map_err(|e| {
         AppError::failed(format!(
-            "El original está en la papelera y el video ligero en {}: {e}",
+            "The original is in the trash and the compressed video is at {}: {e}",
             staged.display()
         ))
     })
@@ -135,8 +135,8 @@ fn replace_with(
 #[cfg(target_os = "macos")]
 fn move_to_trash(path: &Path) -> std::result::Result<(), trash::Error> {
     use trash::macos::{DeleteMethod, TrashContextExtMacos};
-    // El método por defecto controla el Finder con AppleScript y obliga a pedir
-    // permiso de automatización. NSFileManager usa la misma papelera sin pedirlo.
+    // The default method drives the Finder with AppleScript, which requires the
+    // automation permission. NSFileManager uses the same trash without asking.
     let mut context = trash::TrashContext::new();
     context.set_delete_method(DeleteMethod::NsFileManager);
     context.delete(path)
@@ -160,9 +160,9 @@ mod tests {
     fn setup(name: &str) -> Setup {
         let dir = tempfile::tempdir().unwrap();
         let original = dir.path().join(name);
-        let temp = dir.path().join("salida-temporal");
-        fs::write(&original, "pesado").unwrap();
-        fs::write(&temp, "ligero").unwrap();
+        let temp = dir.path().join("temp-output");
+        fs::write(&original, "heavy").unwrap();
+        fs::write(&temp, "compressed").unwrap();
         Setup { dir, original, temp }
     }
 
@@ -180,26 +180,26 @@ mod tests {
     }
 
     fn fake_trash(path: &Path) -> std::result::Result<(), String> {
-        fs::rename(path, path.with_file_name("PAPELERA")).map_err(|e| e.to_string())
+        fs::rename(path, path.with_file_name("TRASH")).map_err(|e| e.to_string())
     }
 
     #[test]
     fn replace_keeps_the_exact_path() {
-        let s = setup("mi video.MOV");
+        let s = setup("my video.MOV");
         let placed = replace_with(&s.original, &s.temp, fake_trash).unwrap();
         assert_eq!(placed, s.original);
-        assert_eq!(read(&s.original), "ligero");
-        assert_eq!(read(&s.dir.path().join("PAPELERA")), "pesado");
-        assert_eq!(names(s.dir.path()), ["PAPELERA", "mi video.MOV"]);
+        assert_eq!(read(&s.original), "compressed");
+        assert_eq!(read(&s.dir.path().join("TRASH")), "heavy");
+        assert_eq!(names(s.dir.path()), ["TRASH", "my video.MOV"]);
     }
 
     #[test]
     fn replace_changes_foreign_containers_to_mp4_without_overwriting() {
         let s = setup("clip.mkv");
-        fs::write(s.dir.path().join("clip.mp4"), "ajeno").unwrap();
+        fs::write(s.dir.path().join("clip.mp4"), "unrelated").unwrap();
         let placed = replace_with(&s.original, &s.temp, fake_trash).unwrap();
         assert_eq!(placed, s.dir.path().join("clip_2.mp4"));
-        assert_eq!(read(&s.dir.path().join("clip.mp4")), "ajeno");
+        assert_eq!(read(&s.dir.path().join("clip.mp4")), "unrelated");
     }
 
     #[test]
@@ -208,26 +208,26 @@ mod tests {
         let before = names(s.dir.path());
         replace_with(&s.original, &s.temp, |_| Err("no".into())).unwrap_err();
         assert_eq!(names(s.dir.path()), before);
-        assert_eq!(read(&s.original), "pesado");
-        assert_eq!(read(&s.temp), "ligero");
+        assert_eq!(read(&s.original), "heavy");
+        assert_eq!(read(&s.temp), "compressed");
     }
 
     #[test]
     fn missing_temp_never_trashes_the_original() {
         let s = setup("clip.mp4");
         fs::remove_file(&s.temp).unwrap();
-        replace_with(&s.original, &s.temp, |_| panic!("no debe tocar el original")).unwrap_err();
+        replace_with(&s.original, &s.temp, |_| panic!("must not touch the original")).unwrap_err();
         assert_eq!(names(s.dir.path()), ["clip.mp4"]);
     }
 
     #[test]
     fn copies_never_overwrite() {
         let s = setup("clip.mov");
-        fs::write(s.dir.path().join("clip_light.mp4"), "ajeno").unwrap();
+        fs::write(s.dir.path().join("clip_trashlive.mp4"), "unrelated").unwrap();
         let saved = save_copy(&s.original, &s.temp).unwrap();
-        assert_eq!(saved, s.dir.path().join("clip_light_2.mp4"));
-        assert_eq!(read(&saved), "ligero");
-        assert_eq!(read(&s.dir.path().join("clip_light.mp4")), "ajeno");
-        assert_eq!(read(&s.original), "pesado");
+        assert_eq!(saved, s.dir.path().join("clip_trashlive_2.mp4"));
+        assert_eq!(read(&saved), "compressed");
+        assert_eq!(read(&s.dir.path().join("clip_trashlive.mp4")), "unrelated");
+        assert_eq!(read(&s.original), "heavy");
     }
 }

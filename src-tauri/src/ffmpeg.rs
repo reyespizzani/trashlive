@@ -1,5 +1,5 @@
-//! Todo lo relacionado con ffmpeg/ffprobe: localizarlos, inspeccionar el video,
-//! elegir encoder y comprimir informando del progreso.
+//! Everything related to ffmpeg/ffprobe: finding them, inspecting the video,
+//! choosing an encoder and compressing while reporting progress.
 
 use std::{
     env,
@@ -22,9 +22,9 @@ use crate::error::{AppError, Result};
 
 const SOFTWARE_ENCODER: &str = "libx264";
 
-/// Nombre de la pista de video en los resultados. Permite reconocerlos y no
-/// degradarlos comprimiéndolos otra vez. Es el único motivo para rechazar un
-/// video sin intentarlo.
+/// Name of the video track in the results. It lets the app recognize them and not
+/// degrade them by compressing them again. It is the only reason to reject a video
+/// without trying.
 const TRACK_MARK: &str = "Trashlive";
 
 #[cfg(target_os = "macos")]
@@ -34,9 +34,9 @@ const HARDWARE_ENCODERS: &[&str] = &["h264_nvenc", "h264_qsv"];
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 const HARDWARE_ENCODERS: &[&str] = &[];
 
-// ---------------------------------------------------------------- procesos
+// --------------------------------------------------------------- processes
 
-/// Permite cancelar desde otro hilo el proceso de ffmpeg en curso.
+/// Lets another thread cancel the running ffmpeg process.
 #[derive(Default)]
 pub struct Cancel {
     cancelled: AtomicBool,
@@ -48,7 +48,7 @@ impl Cancel {
         self.cancelled.store(true, Ordering::SeqCst);
         if let Some(child) = self.child.lock().unwrap().as_mut() {
             let _ = child.kill();
-            // En Windows no se puede borrar el temporal hasta que ffmpeg muere.
+            // On Windows the temporary file can't be deleted until ffmpeg is dead.
             let _ = child.wait();
         }
     }
@@ -66,13 +66,14 @@ impl Cancel {
     }
 }
 
-/// La app instalada trae ffmpeg y ffprobe junto a su ejecutable (sidecar), con
-/// la versión que se ha probado. En desarrollo no están y se usan los del PATH.
+/// The installed app ships ffmpeg and ffprobe next to its executable (sidecar), in
+/// the version it was tested with. In development they are missing and the ones in
+/// the PATH are used.
 fn find_tool(name: &str) -> Result<PathBuf> {
     let sidecar = env::current_exe().ok().and_then(|exe| Some(exe.parent()?.to_path_buf()));
     let path = env::var_os("PATH").unwrap_or_default();
-    // Las apps abiertas desde el Finder no heredan el PATH del shell, así que
-    // hay que mirar también donde instalan Homebrew y MacPorts.
+    // Apps opened from the Finder do not inherit the shell's PATH, so the places
+    // where Homebrew and MacPorts install are checked too.
     let extra: &[&str] = if cfg!(unix) {
         &["/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"]
     } else {
@@ -84,7 +85,7 @@ fn find_tool(name: &str) -> Result<PathBuf> {
         .chain(extra.iter().map(PathBuf::from));
     find_in(dirs, name).ok_or_else(|| {
         AppError::failed(format!(
-            "Falta {name}. Reinstala Trashlive o instala FFmpeg."
+            "{name} is missing. Reinstall Trashlive or install FFmpeg."
         ))
     })
 }
@@ -103,13 +104,15 @@ fn command(tool: &str) -> Result<Command> {
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        cmd.creation_flags(CREATE_NO_WINDOW);
+        // libx264 uses every core; this keeps the animation smooth meanwhile.
+        const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
+        cmd.creation_flags(CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS);
     }
     Ok(cmd)
 }
 
-/// Ejecuta un proceso cancelable y entrega su stdout línea a línea. Si `on_line`
-/// devuelve un error, el proceso se detiene.
+/// Runs a cancellable process and hands over its stdout line by line. If `on_line`
+/// returns an error, the process is stopped.
 fn run(
     mut cmd: Command,
     cancel: &Cancel,
@@ -121,18 +124,18 @@ fn run(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| AppError::failed(format!("No se pudo iniciar FFmpeg: {e}")))?;
+        .map_err(|e| AppError::failed(format!("Couldn't start FFmpeg: {e}")))?;
     let stdout = child.stdout.take().unwrap();
     let mut stderr = child.stderr.take().unwrap();
 
     *cancel.child.lock().unwrap() = Some(child);
-    // Si cancelaron entre la comprobación inicial y este punto, `cancel` no
-    // encontró proceso que matar.
+    // If it was cancelled between the initial check and this point, `cancel` found no
+    // process to kill.
     if cancel.is_cancelled() {
         cancel.cancel();
     }
 
-    // stderr se vacía aparte para que ffmpeg nunca se bloquee por un pipe lleno.
+    // stderr is drained separately so ffmpeg never blocks on a full pipe.
     let errors = thread::spawn(move || {
         let mut raw = Vec::new();
         let _ = stderr.read_to_end(&mut raw);
@@ -156,14 +159,14 @@ fn run(
         _ => {
             let detail = errors.lines().rev().find(|l| !l.trim().is_empty());
             Err(AppError::failed(format!(
-                "FFmpeg no pudo con este video. {}",
+                "FFmpeg couldn't process this video. {}",
                 detail.unwrap_or_default().trim()
             )))
         }
     }
 }
 
-// --------------------------------------------------------------- inspección
+// -------------------------------------------------------------- inspection
 
 #[derive(Deserialize, Default)]
 struct Probe {
@@ -215,15 +218,15 @@ pub struct VideoInfo {
     pub width: u32,
     pub height: u32,
     pub fps: f64,
-    /// Fotogramas previstos, si el archivo declara unos fps creíbles.
+    /// Expected frames, if the file declares a believable frame rate.
     frames: Option<f64>,
     pub codec: String,
-    /// Bitrate de la pista de video (bits/s).
+    /// Bitrate of the video track (bits/s).
     pub video_bitrate: f64,
-    /// Lo comprimió esta app.
+    /// It was compressed by this app.
     pub ours: bool,
     video_index: u32,
-    /// (índice, se puede copiar sin recodificar, bitrate aproximado)
+    /// (index, can be copied without re-encoding, approximate bitrate)
     audio: Vec<(u32, bool, f64)>,
     text_subtitles: Vec<u32>,
 }
@@ -242,14 +245,14 @@ pub fn probe(input: &Path, cancel: &Cancel) -> Result<VideoInfo> {
     let size = fs::metadata(input)
         .ok()
         .filter(|m| m.is_file())
-        .ok_or_else(|| AppError::failed("No encuentro ese archivo."))?
+        .ok_or_else(|| AppError::failed("That file can't be found."))?
         .len();
 
     let mut cmd = command("ffprobe")?;
     cmd.args(["-v", "error", "-show_format", "-show_streams", "-of", "json"])
         .arg(input);
     let mut json = String::new();
-    let not_a_video = || AppError::failed("Eso no parece un video.");
+    let not_a_video = || AppError::failed("That doesn't look like a video.");
     run(cmd, cancel, |line| {
         json.push_str(line);
         Ok(())
@@ -259,7 +262,7 @@ pub fn probe(input: &Path, cancel: &Cancel) -> Result<VideoInfo> {
     })?;
     let probe: Probe = serde_json::from_str(&json).map_err(|_| not_a_video())?;
 
-    // ffprobe también ve "video" en las imágenes y en las portadas de audio.
+    // ffprobe also sees "video" in images and in audio cover art.
     let format = probe.format.format_name.as_str();
     if format == "gif" || format == "image2" || format.ends_with("_pipe") {
         return Err(not_a_video());
@@ -305,7 +308,7 @@ pub fn probe(input: &Path, cancel: &Cancel) -> Result<VideoInfo> {
         width,
         height,
         fps: fps.unwrap_or(30.0),
-        // Algunos WebM de fps variable declaran 1000 fps.
+        // Some variable frame rate WebM files declare 1000 fps.
         frames: fps.filter(|fps| *fps <= 240.0).map(|fps| fps * duration),
         codec: video.codec_name.clone(),
         video_bitrate: positive(&video.bit_rate)
@@ -318,8 +321,8 @@ pub fn probe(input: &Path, cancel: &Cancel) -> Result<VideoInfo> {
     })
 }
 
-/// Algunas grabaciones (p. ej. WebM del navegador) no guardan su duración. Se
-/// recorre el archivo sin decodificarlo para averiguarla.
+/// Some recordings (e.g. WebM from a browser) do not store their duration. The file
+/// is read through without decoding it to find out.
 fn measure_duration(input: &Path, video_index: u32, cancel: &Cancel) -> Result<f64> {
     let mut cmd = command("ffmpeg")?;
     cmd.args(["-v", "error", "-nostdin", "-i"])
@@ -336,43 +339,43 @@ fn measure_duration(input: &Path, video_index: u32, cancel: &Cancel) -> Result<f
     if seconds > 0.0 {
         Ok(seconds)
     } else {
-        Err(AppError::failed("Este video está vacío o dañado."))
+        Err(AppError::failed("This video is empty or damaged."))
     }
 }
 
-// --------------------------------------------------------------- estrategia
+// ---------------------------------------------------------------- strategy
 
-/// Desde aquí el ahorro es bueno. Entre este valor y `MIN_SAVING` se ofrece
-/// igualmente, pero avisando de que el video ya estaba bastante optimizado.
+/// From here on the saving is good. Between this value and `MIN_SAVING` the result is
+/// still offered, with a note that the video was already well optimized.
 const GOOD_SAVING: f64 = 0.10;
-/// Por debajo no compensa tocar el archivo.
+/// Below this it is not worth touching the file.
 const MIN_SAVING: f64 = 0.02;
 
-/// Tamaño proyectado, respecto al original, con el que se abandona a mitad.
+/// Projected size, relative to the original, at which it gives up halfway.
 const HOPELESS_RATIO: f64 = 1.15;
 
 fn saving(original: u64, compressed: u64) -> f64 {
-    // Restar antes de dividir da valores exactos en los límites (100/1000 = 0,1).
+    // Subtracting before dividing gives exact values at the limits (100/1000 = 0.1).
     (original as f64 - compressed as f64) / original as f64
 }
 
-/// Corte temprano. Antes de la mitad no se decide nada: una intro pesada infla la
-/// proyección aunque el resto del video comprima bien.
+/// Early stop. Nothing is decided before the halfway point: a heavy intro inflates the
+/// projection even if the rest of the video compresses well.
 fn is_hopeless(progress: f64, written: f64, original: u64, max_ratio: f64) -> bool {
     progress >= 0.5 && written / progress >= original as f64 * max_ratio
 }
 
-/// A igual calidad, el hardware es mucho más rápido pero genera archivos de hasta
-/// el doble que libx264. Solo se usa cuando el original pesa claramente más de lo
-/// necesario: el doble de 4,5 Mb/s a 1080p30, creciendo menos que
-/// proporcionalmente con la resolución y los fps.
+/// At the same quality, hardware is much faster but its files are up to twice the size
+/// of libx264's. It is only used when the original is clearly heavier than it needs to
+/// be: twice 4.5 Mb/s at 1080p30, growing less than proportionally with resolution
+/// and frame rate.
 fn is_heavy(info: &VideoInfo) -> bool {
     let pixel_rate = info.width as f64 * info.height as f64 * info.fps.clamp(1.0, 120.0);
     info.video_bitrate > 9_000_000.0 * (pixel_rate / (1920.0 * 1080.0 * 30.0)).powf(0.75)
 }
 
-/// Que un encoder aparezca en `ffmpeg -encoders` no implica que la máquina
-/// tenga ese hardware: la única prueba fiable es codificar algo.
+/// An encoder being listed in `ffmpeg -encoders` does not mean the machine has that
+/// hardware: the only reliable test is to encode something.
 fn encoder_works(encoder: &str) -> bool {
     let Ok(mut cmd) = command("ffmpeg") else { return false };
     cmd.args(["-v", "error", "-nostdin", "-f", "lavfi", "-i", "color=black:s=640x360:r=30"])
@@ -401,8 +404,8 @@ fn encode_args(info: &VideoInfo, encoder: &str) -> Vec<String> {
     }
 
     add(&["-c:v", encoder]);
-    // Todos trabajan a calidad constante, sin límite de bitrate. Los valores del
-    // hardware buscan una calidad parecida a CRF 23.
+    // All of them work at constant quality, with no bitrate limit. The hardware values
+    // aim for a quality similar to CRF 23.
     add(match encoder {
         "h264_videotoolbox" => &["-q:v", "65"],
         "h264_nvenc" => &["-preset", "p5", "-rc", "vbr", "-cq", "24", "-b:v", "0"],
@@ -410,7 +413,7 @@ fn encode_args(info: &VideoInfo, encoder: &str) -> Vec<String> {
         _ => &["-preset", "medium", "-crf", "23"],
     });
     add(&["-profile:v", "high"]);
-    // H.264 4:2:0 exige dimensiones pares.
+    // H.264 4:2:0 requires even dimensions.
     add(&["-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p"]);
 
     for (n, (_, copy, _)) in info.audio.iter().enumerate() {
@@ -425,15 +428,14 @@ fn encode_args(info: &VideoInfo, encoder: &str) -> Vec<String> {
     args
 }
 
-// --------------------------------------------------------------- compresión
+// ------------------------------------------------------------- compression
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Progress {
-    /// De 0 a 1.
+    /// From 0 to 1.
     pub progress: f64,
     pub original_size: u64,
     pub estimated_or_final_size: Option<u64>,
-    pub encoder: String,
     pub eta_seconds: Option<f64>,
 }
 
@@ -443,12 +445,11 @@ pub struct Compressed {
     pub temp_path: String,
     pub original_size: u64,
     pub final_size: u64,
-    /// Se redujo, pero poco: el video ya estaba bastante optimizado.
+    /// Smaller, but not by much: the video was already well optimized.
     pub modest_saving: bool,
-    pub encoder: String,
 }
 
-/// Comprime `input` en `output`. Si algo falla, `output` no queda en disco.
+/// Compresses `input` into `output`. If anything fails, `output` is not left on disk.
 pub fn compress(
     input: &Path,
     output: &Path,
@@ -461,9 +462,9 @@ pub fn compress(
     }
 
     let hardware = if is_heavy(&info) { hardware_encoder() } else { None };
-    // Al hardware se le exige más, porque si no da un buen ahorro queda libx264,
-    // que comprime mejor. También es la salida si rechaza el video (p. ej. por una
-    // resolución enorme).
+    // More is demanded from the hardware, because if it does not save enough there is
+    // still libx264, which compresses better. That is also the way out if it rejects
+    // the video (e.g. because of a huge resolution).
     let attempts = hardware
         .map(|encoder| (encoder, GOOD_SAVING, 1.0 - GOOD_SAVING))
         .into_iter()
@@ -471,8 +472,8 @@ pub fn compress(
     let mut last_error = AppError::no_gain();
     let mut shown = 0.0_f64;
     for (encoder, min_saving, max_ratio) in attempts {
-        // El progreso mostrado nunca retrocede. Un segundo intento ocupa el tramo que
-        // quedaba, para que no parezca parado mientras alcanza al primero.
+        // The progress shown never goes back. A second attempt takes up the remaining
+        // stretch, so it does not look stuck while it catches up with the first.
         let base = shown;
         let mut on_progress = |mut event: Progress| {
             shown = shown.max(base + (1.0 - base) * event.progress);
@@ -489,7 +490,6 @@ pub fn compress(
                     original_size: info.size,
                     final_size,
                     modest_saving: saving(info.size, final_size) < GOOD_SAVING,
-                    encoder: encoder.into(),
                 })
             }
             Err(e) => {
@@ -523,9 +523,9 @@ fn encode(
     let started = Instant::now();
     let (mut frames, mut seconds, mut written) = (0.0_f64, 0.0_f64, 0.0_f64);
     let mut report = |frames: f64, seconds: f64, written: f64| -> f64 {
-        // `out_time` no sirve si hay audio: mientras libx264 acumula fotogramas
-        // informa del tiempo del audio, que va muy por delante, y luego salta
-        // atrás al del video. Solo se usa si no se sabe cuántos fotogramas hay.
+        // `out_time` is useless when there is audio: while libx264 buffers frames it
+        // reports the audio time, which is far ahead, and then jumps back to the
+        // video's. It is only used when the number of frames is unknown.
         let progress = match info.frames {
             Some(total) => frames / total,
             None => seconds / info.duration,
@@ -534,9 +534,8 @@ fn encode(
         on_progress(Progress {
             progress,
             original_size: info.size,
-            // Al principio lo escrito dice poco del total.
+            // At first, what has been written says little about the total.
             estimated_or_final_size: (progress > 0.05).then(|| (written / progress) as u64),
-            encoder: encoder.into(),
             eta_seconds: (progress > 0.02)
                 .then(|| started.elapsed().as_secs_f64() * (1.0 - progress) / progress),
         });
@@ -562,8 +561,8 @@ fn encode(
     })
 }
 
-/// Antes de ofrecer "Reemplazar" hay que estar seguros de que el resultado está
-/// entero: ffmpeg puede terminar "bien" con un original truncado.
+/// Before offering "Replace" the result must be known to be complete: ffmpeg can
+/// finish "successfully" with a truncated original.
 fn verify(
     output: &Path,
     original: &VideoInfo,
@@ -573,7 +572,7 @@ fn verify(
     let result = probe(output, cancel)?;
     if result.duration < original.duration - f64::max(1.0, original.duration * 0.02) {
         return Err(AppError::failed(
-            "El resultado salió incompleto; puede que el original esté dañado. No se ha tocado nada.",
+            "The result came out incomplete; the original may be damaged. Nothing was changed.",
         ));
     }
     if saving(original.size, result.size) < min_saving {
@@ -607,7 +606,7 @@ mod tests {
     fn hardware_is_only_for_clearly_heavy_videos() {
         assert!(is_heavy(&info("h264", 1920, 1080, 20.0)));
         assert!(!is_heavy(&info("h264", 1920, 1080, 4.0)));
-        // Lo que es mucho a 1080p es poco a 4K.
+        // What is a lot at 1080p is little at 4K.
         assert!(!is_heavy(&info("h264", 3840, 2160, 20.0)));
     }
 
@@ -626,7 +625,7 @@ mod tests {
             is_hopeless(progress, projected * progress, 1000, HOPELESS_RATIO)
         };
         assert!(!hopeless(0.0, 0.0));
-        // Una intro muy pesada no decide nada por sí sola.
+        // A very heavy intro decides nothing on its own.
         assert!(!hopeless(0.49, 5000.0));
         assert!(!hopeless(0.5, 1140.0));
         assert!(hopeless(0.5, 1150.0));
@@ -647,8 +646,8 @@ mod tests {
         assert_eq!(find_in(dirs(), "ffmpeg"), Some(sidecar.path().join(&file)));
     }
 
-    /// Se prueba `encode` con libx264 y sin el máximo que aplica `compress`, que
-    /// taparía un cálculo erróneo.
+    /// Tests `encode` with libx264 and without the maximum applied by `compress`, which
+    /// would hide a wrong calculation.
     #[test]
     fn software_progress_follows_the_video_and_not_the_audio() {
         let dir = tempfile::tempdir().unwrap();

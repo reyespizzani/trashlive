@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- Versión para 64 px o más. La de tamaños menores es app-icon-small.svg -->
+  <!-- Version for 64 px and up. Smaller sizes use app-icon-small.svg -->
   <defs><clipPath id="t"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath></defs>
   <g clip-path="url(#t)">
     <path fill="#141b2d" d="M100 100h824v824H100z"/>

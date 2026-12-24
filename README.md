@@ -1,63 +1,66 @@
 # Trashlive
 
-Compactador de videos de escritorio para macOS y Windows. Arrastras un video
-pesado, la app lo aplasta y eliges: **Reemplazar** (el original va a la papelera)
-o **Guardar copia**.
+Desktop video compressor for macOS and Windows. Drop a heavy video, let the
+strawberry squash it, and choose: **Replace** (the original goes to the trash) or
+**Save copy**.
 
-## Descarga e instalación
+## Download and install
 
-Los instaladores están en **[Releases](https://github.com/reyespizzani/trashlive/releases)**.
-No hace falta instalar nada más: FFmpeg ya viene incluido.
+The installers are in **[Releases](https://github.com/reyespizzani/trashlive/releases)**.
+There is nothing else to install: FFmpeg is included.
 
-| Sistema | Archivo |
+| System | File |
 | --- | --- |
-| Windows 10 y 11 (x64) | `Trashlive_…_x64-setup.exe` |
-| macOS 12 o posterior (Apple Silicon) | `Trashlive_…_aarch64.dmg` |
+| Windows 10 and 11 (x64) | `Trashlive_…_x64-setup.exe` |
+| macOS 12 or later (Apple Silicon) | `Trashlive_…_aarch64.dmg` |
 
-En Windows también hay un `.msi`, pensado para instalaciones administradas. Todavía
-no hay versión para Mac con procesador Intel.
+There is also an `.msi` for Windows, meant for managed installs. There is no version
+for Intel Macs yet.
 
-### La primera vez, el sistema te avisará
+### Your system will warn you the first time
 
-Los instaladores aún no están firmados con un certificado comercial, así que Windows
-y macOS no pueden comprobar quién los publica. Descárgalos solo desde el enlace de
-arriba.
+The installers are not signed with a commercial certificate yet, so Windows and macOS
+can't verify who published them. Only download them from the link above.
 
-- **Windows:** si aparece SmartScreen, pulsa *Más información → Ejecutar de todas
-  formas*.
-- **macOS 14 o anterior:** arrastra Trashlive a Aplicaciones, haz clic derecho sobre
-  ella y elige *Abrir*.
-- **macOS 15 o posterior:** el clic derecho ya no basta. Intenta abrirla una vez y ve
-  a *Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente*.
+- **Windows:** if SmartScreen appears, click *More info → Run anyway*.
+- **macOS 14 or earlier:** drag Trashlive to Applications, right-click it and choose
+  *Open*.
+- **macOS 15 or later:** right-clicking is no longer enough. Try to open it once, then
+  go to *System Settings → Privacy & Security → Open Anyway*.
 
-Solo hay que hacerlo una vez por versión.
+You only need to do this once per version.
+
+### Windows still shows an old icon
+
+Windows caches icons. The installer asks it to refresh them, but if an old one remains,
+unpin Trashlive from the taskbar, pin it again and restart Windows.
 
 ---
 
-Hecho con Tauri v2 (Rust), TypeScript sin frameworks y FFmpeg. El diseño y las
-decisiones están en [SPECS.md](SPECS.md).
+Built with Tauri v2 (Rust), framework-free TypeScript and FFmpeg. The design and the
+reasoning behind it are in [SPECS.md](SPECS.md).
 
-## Requisitos para desarrollar
+## Development requirements
 
-- [Node.js](https://nodejs.org) 22 o posterior
-- [Rust](https://rustup.rs) estable
-- `ffmpeg` y `ffprobe` en el PATH (solo para desarrollar; los instaladores los incluyen)
+- [Node.js](https://nodejs.org) 22 or later
+- [Rust](https://rustup.rs) stable
+- `ffmpeg` and `ffprobe` in the PATH (only for development; the installers include them)
 - macOS: Xcode Command Line Tools (`xcode-select --install`)
-- Windows: Microsoft C++ Build Tools y WebView2 (ya viene con Windows 11)
+- Windows: Microsoft C++ Build Tools and WebView2 (included with Windows 11)
 
-Para instalar FFmpeg en macOS:
+To install FFmpeg on macOS:
 
 ```bash
 brew install ffmpeg
 ```
 
-Y en Windows:
+And on Windows:
 
 ```bash
 winget install Gyan.FFmpeg
 ```
 
-## Desarrollo
+## Development
 
 ```bash
 npm install
@@ -67,32 +70,33 @@ npm install
 npm run tauri dev
 ```
 
-Para abrir la app directamente con un video, como si lo soltaras sobre el `.exe`:
+To open the app directly with a video, as if you had dropped it on the `.exe`:
 
 ```bash
-npm run tauri dev -- -- -- /ruta/al/video.mov
+npm run tauri dev -- -- -- /path/to/video.mov
 ```
 
-Soltar un video **sobre el icono del Dock** solo funciona con la app empaquetada,
-porque macOS lee los tipos de archivo admitidos del `Info.plist` del `.app`:
+Dropping a video **on the Dock icon** only works with the packaged app, because macOS
+reads the supported file types from the `Info.plist` inside the `.app`:
 
 ```bash
 npm run tauri build -- --debug --bundles app
 ```
 
-El resultado queda en `src-tauri/target/debug/bundle/macos/Trashlive.app`.
+The result is in `src-tauri/target/debug/bundle/macos/Trashlive.app`.
 
-## Pruebas
+## Tests
 
 ```bash
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Generan sus propios videos con FFmpeg y no usan la papelera real.
+They generate their own videos with FFmpeg and do not use the real trash.
 
-## Compilar los instaladores en local
+## Building the installers locally
 
-Primero se descarga el FFmpeg que irá dentro (versión y SHA-256 fijados en el script):
+First, download the FFmpeg that goes inside (version and SHA-256 are pinned in the
+script):
 
 ```bash
 npm run ffmpeg:fetch
@@ -102,39 +106,40 @@ npm run ffmpeg:fetch
 npm run release:build
 ```
 
-Cada sistema genera los suyos: `.dmg` en macOS, `.exe` y `.msi` en Windows.
+Each system builds its own: `.dmg` on macOS, `.exe` and `.msi` on Windows.
 
-## Publicar una versión
+## Publishing a version
 
-1. Sube el número de versión en `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` y
-   `package.json`, y haz commit.
-2. Crea y sube el tag con ese mismo número, por ejemplo `v0.1.0`.
-3. GitHub Actions pasa las pruebas, compila en macOS y Windows y deja los instaladores
-   en un **borrador** de release.
-4. Pruébalos y pulsa *Publish release*.
+1. Bump the version number in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and
+   `package.json`, and commit.
+2. Create and push a tag with that same number, for example `v0.1.3`.
+3. GitHub Actions runs the tests, builds on macOS and Windows, and leaves the
+   installers in a **draft** release.
+4. Try them and click *Publish release*.
 
-Para compilar sin crear una release: *Actions → Release → Run workflow*. Los
-instaladores quedan como artefactos de esa ejecución.
+To build without creating a release: *Actions → Release → Run workflow*. The installers
+are kept as artifacts of that run.
 
-## Estructura
+## Structure
 
-| Ruta | Contenido |
+| Path | Contents |
 | --- | --- |
-| `index.html`, `src/` | Interfaz: escena SVG, estilos y los estados |
-| `src-tauri/src/lib.rs` | Ventana, comandos, recepción de archivos y limpieza |
-| `src-tauri/src/ffmpeg.rs` | Inspección, elección de encoder, compresión y progreso |
-| `src-tauri/src/files.rs` | Temporales, papelera, reemplazo y copia |
-| `src-tauri/tests/flow.rs` | Pruebas de integración con FFmpeg |
-| `src-tauri/tauri.release.conf.json` | Lo que solo se aplica a los instaladores: FFmpeg, licencias y firma |
-| `scripts/fetch-ffmpeg.mjs` | Descarga FFmpeg para incluirlo en la app |
-| `.github/workflows/release.yml` | Compilación y publicación |
-| `app-icon.svg`, `app-icon-small.svg` | Iconos fuente, para tamaños grandes y pequeños (`npm run icons` regenera el resto) |
+| `index.html`, `src/` | Interface: SVG scene, styles and states |
+| `src-tauri/src/lib.rs` | Window, commands, incoming files and cleanup |
+| `src-tauri/src/ffmpeg.rs` | Inspection, encoder choice, compression and progress |
+| `src-tauri/src/files.rs` | Temporary files, trash, replace and copy |
+| `src-tauri/tests/flow.rs` | Integration tests with FFmpeg |
+| `src-tauri/tauri.release.conf.json` | What only applies to installers: FFmpeg, licenses and signing |
+| `src-tauri/windows/hooks.nsh` | Windows installer step that refreshes the icon |
+| `scripts/fetch-ffmpeg.mjs` | Downloads the FFmpeg bundled with the app |
+| `scripts/check-exe-icon.mjs` | Checks that the Windows executable has the current icon |
+| `.github/workflows/release.yml` | Build and publishing |
+| `app-icon.svg`, `app-icon-small.svg` | Source icons, for large and small sizes (`npm run icons` regenerates the rest) |
 
-## Licencias de terceros
+## Third-party licenses
 
-Los instaladores incluyen `ffmpeg` y `ffprobe`, distribuidos bajo la GPL v3. Los
-detalles y el origen del código están en
-[src-tauri/licenses/FFMPEG.txt](src-tauri/licenses/FFMPEG.txt).
+The installers include `ffmpeg` and `ffprobe`, distributed under the GPL v3. Details and
+source code links are in [src-tauri/licenses/FFMPEG.txt](src-tauri/licenses/FFMPEG.txt).
 
-La tipografía es [Jost](https://github.com/indestructible-type/Jost), con licencia
-[SIL OFL 1.1](src-tauri/licenses/JOST-OFL.txt).
+The typeface is [Jost](https://github.com/indestructible-type/Jost), under the
+[SIL OFL 1.1](src-tauri/licenses/JOST-OFL.txt) license.

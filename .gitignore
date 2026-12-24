@@ -1,4 +1,4 @@
-# IA, editores y contexto local
+# AI tools, editors and local context
 CLAUDE.md
 CLAUDE.local.md
 .claude/
@@ -6,11 +6,11 @@ CLAUDE.local.md
 .vscode/
 .idea/
 
-# Compilación de Rust y Tauri (Cargo.lock sí se sube: esto es una app)
+# Rust and Tauri builds (Cargo.lock is committed: this is an app)
 target/
 src-tauri/target/
 src-tauri/gen/
-# FFmpeg descargado por scripts/fetch-ffmpeg.mjs
+# FFmpeg downloaded by scripts/fetch-ffmpeg.mjs
 src-tauri/binaries/
 dist/
 build/
@@ -19,13 +19,13 @@ build/
 *.exe
 *.msi
 
-# Dependencias del frontend
+# Frontend dependencies
 node_modules/
 npm-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Videos de prueba. No se incluye *.ts: aquí es TypeScript, no video.
+# Test videos. *.ts is left out: here it means TypeScript, not video.
 *.mp4
 *.m4v
 *.mov
@@ -40,7 +40,7 @@ pnpm-debug.log*
 *.m2ts
 *.3gp
 
-# Capturas de prueba
+# Test screenshots
 Screenshot*.png
 Screen Shot*.png
 Captura*.png
@@ -48,23 +48,23 @@ Screen Recording*
 Grabación de pantalla*
 screenshots/
 
-# Excepción: material oficial del repo (demos, capturas del README).
-# Lo que va debajo se ignora también aquí dentro.
+# Exception: official repo assets (demos, README screenshots).
+# Anything listed below is still ignored in there.
 !docs/assets/**
 
-# Sistema operativo
+# Operating system
 .DS_Store
 ._*
 Thumbs.db
 Desktop.ini
 
-# Temporales
+# Temporary files
 *.log
 *.tmp
 tmp/
 temp/
 
-# Variables de entorno y secretos
+# Environment variables and secrets
 .env
 .env.*
 !.env.example

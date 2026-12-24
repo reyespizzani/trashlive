@@ -1,7 +1,7 @@
 use serde::Serialize;
 
-/// Error que llega al frontend: `code` decide el comportamiento, `message` es
-/// el texto para el usuario.
+/// Error sent to the frontend: `code` drives the behavior, `message` is the text
+/// shown to the user.
 #[derive(Debug, Clone, Serialize)]
 pub struct AppError {
     pub code: &'static str,
@@ -16,22 +16,22 @@ impl AppError {
     }
 
     pub fn cancelled() -> Self {
-        Self { code: "cancelled", message: "Cancelado.".into() }
+        Self { code: "cancelled", message: "Cancelled.".into() }
     }
 
-    /// El video lleva la marca de Trashlive.
+    /// The video carries Trashlive's mark.
     pub fn already_light() -> Self {
         Self {
             code: "already_light",
-            message: "Trashlive ya comprimió este video.".into(),
+            message: "Trashlive already compressed this video.".into(),
         }
     }
 
-    /// Se intentó, pero el resultado no compensa.
+    /// It was attempted, but the result is not worth it.
     pub fn no_gain() -> Self {
         Self {
             code: "no_gain",
-            message: "Este video ya estaba muy optimizado; no se puede reducir más sin perder calidad."
+            message: "This video is already highly optimized; it can't get any smaller without losing quality."
                 .into(),
         }
     }

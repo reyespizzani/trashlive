@@ -1,5 +1,5 @@
-//! Flujo completo contra FFmpeg de verdad, con videos generados al vuelo.
-//! Requiere `ffmpeg` y `ffprobe` instalados.
+//! Full flow against the real FFmpeg, with videos generated on the fly.
+//! Requires `ffmpeg` and `ffprobe` to be installed.
 
 use std::{
     fs,
@@ -21,11 +21,11 @@ fn ffmpeg(args: &[&str], output: &Path) {
         .args(args)
         .arg(output)
         .status()
-        .expect("ffmpeg debe estar en el PATH");
+        .expect("ffmpeg must be in the PATH");
     assert!(status.success());
 }
 
-/// Video ruidoso con bitrate alto: pesado de verdad para su duración.
+/// Noisy, high-bitrate video: genuinely heavy for its length.
 fn heavy(dir: &Path, name: &str, seconds: u32, extra: &[&str]) -> PathBuf {
     let output = dir.join(name);
     let video = format!("testsrc2=s=1281x721:r=30:d={seconds},noise=alls=10:allf=t");
@@ -40,7 +40,7 @@ fn heavy(dir: &Path, name: &str, seconds: u32, extra: &[&str]) -> PathBuf {
 #[test]
 fn compresses_and_saves_a_copy() {
     let dir = tempfile::tempdir().unwrap();
-    let input = heavy(dir.path(), "-mi vídeo 'raro' %d.mov", 4, &[]);
+    let input = heavy(dir.path(), "-my 'wéird' vidéo %d.mov", 4, &[]);
     let output = dir.path().join("out.mp4");
     let original = fs::read(&input).unwrap();
 
@@ -57,13 +57,13 @@ fn compresses_and_saves_a_copy() {
     assert_eq!((info.codec.as_str(), info.width, info.height), ("h264", 1280, 720));
     assert!((info.duration - 4.0).abs() < 0.2);
 
-    // Comprimir el propio resultado solo perdería calidad.
+    // Compressing our own result would only lose quality.
     let again = compress(&output, &dir.path().join("2.mp4"), &Cancel::default(), |_| {});
     assert_eq!(again.unwrap_err().code, "already_light");
 
     let saved = files::save_copy(&input, &output).unwrap();
-    assert_eq!(saved, dir.path().join("-mi vídeo 'raro' %d_light.mp4"));
-    assert_eq!(fs::read(&input).unwrap(), original, "el original no se toca");
+    assert_eq!(saved, dir.path().join("-my 'wéird' vidéo %d_trashlive.mp4"));
+    assert_eq!(fs::read(&input).unwrap(), original, "the original is left alone");
     assert!(!output.exists());
 }
 
@@ -71,7 +71,7 @@ fn compresses_and_saves_a_copy() {
 fn keeps_text_subtitles_and_every_audio_track() {
     let dir = tempfile::tempdir().unwrap();
     let srt = dir.path().join("s.srt");
-    fs::write(&srt, "1\n00:00:00,000 --> 00:00:01,000\nhola\n").unwrap();
+    fs::write(&srt, "1\n00:00:00,000 --> 00:00:01,000\nhello\n").unwrap();
     let input = dir.path().join("in.mkv");
     ffmpeg(
         &[
@@ -98,8 +98,8 @@ fn keeps_text_subtitles_and_every_audio_track() {
 #[test]
 fn measures_recordings_without_duration() {
     let dir = tempfile::tempdir().unwrap();
-    // `-live 1` escribe el contenedor sin duración, como un navegador.
-    let input = heavy(dir.path(), "grabacion.mkv", 3, &["-live", "1"]);
+    // `-live 1` writes the container without a duration, like a browser does.
+    let input = heavy(dir.path(), "recording.mkv", 3, &["-live", "1"]);
     let info = probe(&input, &Cancel::default()).unwrap();
     assert!((info.duration - 3.0).abs() < 0.2, "{info:?}");
 }
@@ -107,7 +107,7 @@ fn measures_recordings_without_duration() {
 #[test]
 fn cancelling_stops_quickly_and_leaves_no_temp() {
     let dir = tempfile::tempdir().unwrap();
-    let input = heavy(dir.path(), "largo.mov", 40, &["-preset", "ultrafast"]);
+    let input = heavy(dir.path(), "long.mov", 40, &["-preset", "ultrafast"]);
     let output = dir.path().join("out.mp4");
     let cancel = Arc::new(Cancel::default());
     let (tx, rx) = std::sync::mpsc::channel();
@@ -117,7 +117,7 @@ fn cancelling_stops_quickly_and_leaves_no_temp() {
             let _ = tx.send(p.progress);
         }))
     };
-    while rx.recv_timeout(Duration::from_secs(20)).expect("debía haber progreso") == 0.0 {}
+    while rx.recv_timeout(Duration::from_secs(20)).expect("there should be progress") == 0.0 {}
 
     let started = Instant::now();
     cancel.cancel();
@@ -138,22 +138,22 @@ fn rejects_what_is_not_a_video() {
         error.code
     };
 
-    let image = dir.path().join("foto.png");
+    let image = dir.path().join("photo.png");
     ffmpeg(&["-f", "lavfi", "-i", "color=red:s=64x64", "-frames:v", "1"], &image);
     assert_eq!(code(&image), "failed");
 
-    let text = dir.path().join("notas.mp4");
-    fs::write(&text, "esto no es un video").unwrap();
+    let text = dir.path().join("notes.mp4");
+    fs::write(&text, "this is not a video").unwrap();
     assert_eq!(code(&text), "failed");
-    assert_eq!(code(&dir.path().join("no-existe.mp4")), "failed");
+    assert_eq!(code(&dir.path().join("missing.mp4")), "failed");
 }
 
 #[test]
 fn truncated_originals_are_never_offered_for_replacement() {
     let dir = tempfile::tempdir().unwrap();
-    let whole = heavy(dir.path(), "entero.mov", 6, &["-movflags", "+faststart"]);
+    let whole = heavy(dir.path(), "whole.mov", 6, &["-movflags", "+faststart"]);
     let bytes = fs::read(&whole).unwrap();
-    let cut = dir.path().join("cortado.mov");
+    let cut = dir.path().join("cut.mov");
     fs::write(&cut, &bytes[..bytes.len() / 3]).unwrap();
     let output = dir.path().join("out.mp4");
     let error = compress(&cut, &output, &Cancel::default(), |_| {}).unwrap_err();
@@ -161,7 +161,7 @@ fn truncated_originals_are_never_offered_for_replacement() {
     assert!(!output.exists());
 }
 
-/// Bitrate bajo pero con margen: antes se rechazaba sin intentarlo.
+/// Low bitrate but with room to spare: it used to be rejected without trying.
 #[test]
 fn low_bitrate_videos_are_attempted() {
     let dir = tempfile::tempdir().unwrap();
@@ -178,11 +178,11 @@ fn low_bitrate_videos_are_attempted() {
     assert_eq!((result.width, result.height, result.fps), (1280, 720, 30.0));
 }
 
-/// Ruido a muy bajo bitrate: conservar la calidad exige un archivo mayor.
+/// Noise at a very low bitrate: keeping the quality takes a larger file.
 #[test]
 fn optimized_videos_are_left_intact() {
     let dir = tempfile::tempdir().unwrap();
-    let input = dir.path().join("exprimido.mp4");
+    let input = dir.path().join("squeezed.mp4");
     let source = ["-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=10,noise=alls=40:allf=t"];
     ffmpeg(&[&source[..], &["-c:v", "libx264", "-preset", "veryfast", "-b:v", "600k"]].concat(), &input);
     let original = fs::read(&input).unwrap();
@@ -192,19 +192,19 @@ fn optimized_videos_are_left_intact() {
     let error =
         compress(&input, &output, &Cancel::default(), |p| reached = p.progress).unwrap_err();
     assert_eq!(error.code, "no_gain");
-    assert!((0.5..1.0).contains(&reached), "debía cortar a mitad: {reached}");
+    assert!((0.5..1.0).contains(&reached), "it should stop halfway: {reached}");
     assert!(!output.exists());
     assert_eq!(fs::read(&input).unwrap(), original);
 }
 
-/// Ahorro de entre un 2 % y un 10 %: se ofrece, con aviso.
+/// Savings between 2% and 10%: offered, with a note.
 #[test]
 fn modest_savings_are_offered_with_a_note() {
     let dir = tempfile::tempdir().unwrap();
     let source = ["-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=2,noise=alls=10:allf=t"];
     let output = dir.path().join("out.mp4");
-    // Cuánto ahorra una segunda pasada depende de la versión de x264, así que se
-    // recorren varias calidades de partida en vez de fijar una.
+    // How much a second pass saves depends on the x264 version, so several starting
+    // qualities are tried instead of a fixed one.
     let savings: Vec<_> = ["23.5", "24.25", "25", "25.75"]
         .iter()
         .filter_map(|crf| {
