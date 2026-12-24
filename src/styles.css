@@ -1,0 +1,499 @@
+@property --size {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: #cfe3d6;
+  --ink: #17231d;
+  --muted: #41574b;
+  --steel: #17231d;
+  --block: #ff5a3c;
+  --face: #17231d;
+  --play: #fff3e6;
+  --edge: #ffc93c;
+  --line: #17231d33;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16211b;
+    --ink: #e3efe7;
+    --muted: #9db5a7;
+    --steel: #b9cfc1;
+    --line: #e3efe733;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 15px/1.4 ui-rounded, "SF Pro Rounded", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.titlebar {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 28px;
+  z-index: 1;
+}
+
+/* ------------------------------------------------------------- controles */
+
+main {
+  flex: none;
+  padding: 14px 24px 26px;
+  min-height: 136px;
+  text-align: center;
+}
+
+.title {
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.subtitle {
+  margin-top: 5px;
+  color: var(--muted);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--edge);
+  outline-offset: 2px;
+}
+
+.quiet-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.quiet {
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.quiet:hover {
+  color: var(--ink);
+  background: var(--line);
+}
+
+.details {
+  margin: 14px auto 0;
+  max-width: 270px;
+  font-size: 13px;
+}
+
+.details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 3px 0;
+}
+
+.details dt {
+  color: var(--muted);
+}
+
+.details dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-width: 340px;
+  margin: 18px auto 0;
+}
+
+.choices button {
+  padding: 12px 8px;
+  border-radius: 14px;
+  font-weight: 650;
+  box-shadow: inset 0 0 0 2px var(--ink);
+  transition: transform 0.12s;
+}
+
+.choices .primary {
+  background: var(--block);
+  color: #17231d;
+  box-shadow: none;
+}
+
+.choices button:hover {
+  transform: translateY(-1px);
+}
+
+.choices button:active {
+  transform: scale(1.03, 0.92);
+}
+
+.choices button:disabled {
+  opacity: 0.5;
+  transform: none;
+}
+
+/* ---------------------------------------------------------------- escena */
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: visible;
+}
+
+.steel {
+  fill: var(--steel);
+}
+
+.edge {
+  fill: var(--edge);
+}
+
+.body {
+  fill: var(--block);
+}
+
+.play {
+  fill: var(--play);
+}
+
+.eyes circle {
+  fill: var(--face);
+}
+
+.eyes path,
+.mouth,
+.shine {
+  fill: none;
+  stroke: var(--face);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.shine {
+  stroke: var(--edge);
+  opacity: 0;
+  transform-origin: 160px 190px;
+}
+
+.dust {
+  fill: var(--steel);
+  opacity: 0;
+}
+
+.squint,
+.happy {
+  opacity: 0;
+}
+
+.slot {
+  fill: transparent;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-dasharray: 9 9;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-origin: 160px 212px;
+  transition: opacity 0.25s, transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1), fill 0.2s;
+}
+
+/* Todo se deforma desde la base. La placa está dibujada apoyada en ella, y se
+   levanta lo que mide el bloque en cada instante para no atravesarlo. */
+.size,
+.block {
+  transform-origin: 160px 212px;
+}
+
+.size {
+  transform: scale(var(--size));
+}
+
+.press {
+  transform: translateY(-158px);
+  transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+body {
+  --size: 1;
+  transition: --size 0.6s ease-out;
+}
+
+/* Reposo */
+[data-state="idle"] .exit {
+  visibility: hidden;
+}
+
+[data-state="idle"] .slot {
+  opacity: 0.45;
+}
+
+[data-state="idle"] .press {
+  animation: hover 3.6s ease-in-out infinite;
+}
+
+[data-state="idle"].dragging .press {
+  animation: none;
+  transform: translateY(-178px);
+}
+
+[data-state="idle"].dragging .slot {
+  opacity: 1;
+  fill: #ff5a3c55;
+  transform: scale(1.1);
+}
+
+@keyframes hover {
+  50% {
+    transform: translateY(-150px);
+  }
+}
+
+/* Comprimiendo */
+[data-state="working"] .press {
+  animation: press 2.3s infinite;
+}
+
+[data-state="working"] .block {
+  animation: squash 2.3s infinite;
+}
+
+[data-state="working"] .open {
+  animation: eyes-open 2.3s step-end infinite;
+}
+
+[data-state="working"] .squint {
+  animation: eyes-squint 2.3s step-end infinite;
+}
+
+[data-state="working"] .dust {
+  animation: dust 2.3s infinite;
+  transform-origin: 160px 212px;
+}
+
+@keyframes press {
+  0%,
+  100% {
+    transform: translateY(-158px);
+    animation-timing-function: ease-in-out;
+  }
+  18% {
+    transform: translateY(-168px);
+    animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6);
+  }
+  30% {
+    transform: translateY(calc(var(--size) * -92px));
+    animation-timing-function: linear;
+  }
+  35% {
+    transform: translateY(calc(var(--size) * -41.4px));
+    animation-timing-function: linear;
+  }
+  50% {
+    transform: translateY(calc(var(--size) * -36.8px));
+    animation-timing-function: cubic-bezier(0, 0.6, 0.3, 1);
+  }
+  68% {
+    transform: translateY(-158px);
+  }
+}
+
+@keyframes squash {
+  0%,
+  100% {
+    transform: scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  /* Se encoge de miedo al ver venir la placa */
+  18% {
+    transform: scale(1.06, 0.93);
+    animation-timing-function: ease-in-out;
+  }
+  30% {
+    transform: scale(1);
+    animation-timing-function: linear;
+  }
+  35% {
+    transform: scale(1.42, 0.45);
+    animation-timing-function: linear;
+  }
+  50% {
+    transform: scale(1.48, 0.4);
+    animation-timing-function: cubic-bezier(0, 0.6, 0.3, 1);
+  }
+  60% {
+    transform: translateY(-16px) scale(0.8, 1.2);
+    animation-timing-function: ease-in;
+  }
+  70% {
+    transform: scale(1.16, 0.84);
+    animation-timing-function: ease-out;
+  }
+  80% {
+    transform: scale(0.95, 1.06);
+    animation-timing-function: ease-in-out;
+  }
+  90% {
+    transform: scale(1);
+  }
+}
+
+@keyframes eyes-open {
+  0%,
+  72%,
+  100% {
+    opacity: 1;
+  }
+  22% {
+    opacity: 0;
+  }
+}
+
+@keyframes eyes-squint {
+  0%,
+  72%,
+  100% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+}
+
+@keyframes dust {
+  0%,
+  32% {
+    opacity: 0;
+    transform: scale(0.75, 0.6);
+  }
+  36% {
+    opacity: 0.55;
+  }
+  56%,
+  100% {
+    opacity: 0;
+    transform: scale(1.12, 1.25);
+  }
+}
+
+/* Terminado */
+[data-state="done"],
+[data-state="saved"] {
+  --size: 0.5;
+}
+
+[data-state="done"] .block {
+  animation: tada 0.9s;
+}
+
+[data-state="done"] .shine {
+  animation: shine 1.1s 0.25s ease-out;
+}
+
+:is([data-state="done"], [data-state="saved"]) .open {
+  opacity: 0;
+}
+
+:is([data-state="done"], [data-state="saved"]) .happy {
+  opacity: 1;
+}
+
+@keyframes tada {
+  0% {
+    transform: scale(1.6, 0.35);
+  }
+  30% {
+    transform: translateY(-46px) scale(0.82, 1.22);
+  }
+  55% {
+    transform: scale(1.25, 0.75);
+  }
+  75% {
+    transform: scale(0.94, 1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes shine {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+
+/* Guardado: el bloque se va dando un saltito */
+[data-state="saved"] .exit {
+  animation: leave 0.7s 1.3s cubic-bezier(0.6, -0.3, 0.8, 0.6) forwards;
+}
+
+@keyframes leave {
+  to {
+    transform: translateX(320px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  [data-state="working"] .block {
+    animation: breathe 2.4s ease-in-out infinite !important;
+  }
+
+  @keyframes breathe {
+    50% {
+      opacity: 0.6;
+    }
+  }
+}

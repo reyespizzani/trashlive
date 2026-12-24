@@ -1,0 +1,68 @@
+# IA, editores y contexto local
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+.cursor/
+.vscode/
+.idea/
+
+# Compilación de Rust y Tauri (Cargo.lock sí se sube: esto es una app)
+target/
+src-tauri/target/
+src-tauri/gen/
+dist/
+build/
+*.app
+*.dmg
+*.exe
+*.msi
+
+# Dependencias del frontend
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Videos de prueba. No se incluye *.ts: aquí es TypeScript, no video.
+*.mp4
+*.m4v
+*.mov
+*.mkv
+*.webm
+*.avi
+*.wmv
+*.flv
+*.mpg
+*.mpeg
+*.mts
+*.m2ts
+*.3gp
+
+# Capturas de prueba
+Screenshot*.png
+Screen Shot*.png
+Captura*.png
+Screen Recording*
+Grabación de pantalla*
+screenshots/
+
+# Excepción: material oficial del repo (demos, capturas del README).
+# Lo que va debajo se ignora también aquí dentro.
+!docs/assets/**
+
+# Sistema operativo
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+
+# Temporales
+*.log
+*.tmp
+tmp/
+temp/
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example

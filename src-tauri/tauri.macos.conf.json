@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "fileAssociations": [
+      {
+        "ext": ["mp4", "m4v", "mov", "mkv", "webm", "avi", "wmv", "flv", "mpg", "mpeg", "ts", "mts", "m2ts", "3gp"],
+        "contentTypes": ["public.movie"],
+        "name": "Video",
+        "role": "Viewer",
+        "rank": "Alternate"
+      }
+    ]
+  }
+}

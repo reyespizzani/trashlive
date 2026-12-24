@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trashlive</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body data-state="idle">
+    <div class="titlebar" data-tauri-drag-region></div>
+
+    <svg class="stage" viewBox="0 0 320 244" aria-hidden="true">
+      <rect class="slot" x="95" y="120" width="130" height="92" rx="24" />
+
+      <g class="exit">
+        <g class="size">
+          <g class="block">
+            <rect class="body" x="95" y="120" width="130" height="92" rx="24" />
+            <path class="play" d="M152 153.5q0-4 3.5-2l14 8.5q3 2 0 4l-14 8.5q-3.5 2-3.5-2z" />
+            <g class="eyes open">
+              <circle cx="124" cy="160" r="7" />
+              <circle cx="196" cy="160" r="7" />
+            </g>
+            <g class="eyes squint">
+              <path d="M117 152l12 8-12 8M203 152l-12 8 12 8" />
+            </g>
+            <g class="eyes happy">
+              <path d="M115 164q9-13 18 0M187 164q9-13 18 0" />
+            </g>
+            <path class="mouth" d="M150 186q10 8 20 0" />
+          </g>
+        </g>
+      </g>
+
+      <g class="dust">
+        <circle cx="66" cy="204" r="6" />
+        <circle cx="54" cy="206" r="4" />
+        <circle cx="254" cy="204" r="6" />
+        <circle cx="266" cy="206" r="4" />
+      </g>
+      <path class="shine" d="M108 158l-14-8M124 138l-8-14M160 130v-16M196 138l8-14M212 158l14-8" />
+
+      <g class="press">
+        <rect class="steel" x="150" y="-160" width="20" height="350" />
+        <rect class="steel" x="56" y="184" width="208" height="28" rx="9" />
+        <rect class="edge" x="56" y="204" width="208" height="8" rx="4" />
+      </g>
+      <rect class="steel" x="44" y="212" width="232" height="20" rx="9" />
+    </svg>
+
+    <main>
+      <div role="status">
+        <p id="title" class="title">Arrastra un video</p>
+        <p id="subtitle" class="subtitle"></p>
+      </div>
+
+      <div id="working" hidden>
+        <dl id="details" class="details" hidden>
+          <div><dt>Tamaño original</dt><dd id="d-original">–</dd></div>
+          <div><dt>Tamaño final aprox.</dt><dd id="d-final">–</dd></div>
+          <div><dt>Progreso</dt><dd id="d-progress">–</dd></div>
+          <div><dt>Encoder</dt><dd id="d-encoder">–</dd></div>
+          <div><dt>Tiempo restante</dt><dd id="d-eta">–</dd></div>
+        </dl>
+        <div class="quiet-row">
+          <button id="toggle" class="quiet" type="button" aria-expanded="false" aria-controls="details">Mostrar detalles</button>
+          <button id="cancel" class="quiet" type="button">Cancelar</button>
+        </div>
+      </div>
+
+      <div id="choices" class="choices" hidden>
+        <button id="replace" class="primary" type="button">Reemplazar</button>
+        <button id="copy" type="button">Guardar copia</button>
+      </div>
+    </main>
+  </body>
+</html>
