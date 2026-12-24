@@ -1,6 +1,6 @@
 [package]
 name = "trashlive"
-version = "0.1.0"
+version = "0.1.1"
 description = "Compactador de videos de escritorio"
 edition = "2021"
 

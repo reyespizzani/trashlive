@@ -19,10 +19,20 @@ impl AppError {
         Self { code: "cancelled", message: "Cancelado.".into() }
     }
 
+    /// El video lleva la marca de Trashlive.
     pub fn already_light() -> Self {
         Self {
             code: "already_light",
-            message: "Este video ya es ligero. No hace falta aplastarlo.".into(),
+            message: "Trashlive ya comprimió este video.".into(),
+        }
+    }
+
+    /// Se intentó, pero el resultado no compensa.
+    pub fn no_gain() -> Self {
+        Self {
+            code: "no_gain",
+            message: "Este video ya estaba muy optimizado; no se puede reducir más sin perder calidad."
+                .into(),
         }
     }
 }

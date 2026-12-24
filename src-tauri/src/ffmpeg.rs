@@ -23,7 +23,8 @@ use crate::error::{AppError, Result};
 const SOFTWARE_ENCODER: &str = "libx264";
 
 /// Nombre de la pista de video en los resultados. Permite reconocerlos y no
-/// degradarlos comprimiéndolos otra vez.
+/// degradarlos comprimiéndolos otra vez. Es el único motivo para rechazar un
+/// video sin intentarlo.
 const TRACK_MARK: &str = "Trashlive";
 
 #[cfg(target_os = "macos")]
@@ -107,8 +108,13 @@ fn command(tool: &str) -> Result<Command> {
     Ok(cmd)
 }
 
-/// Ejecuta un proceso cancelable y entrega su stdout línea a línea.
-fn run(mut cmd: Command, cancel: &Cancel, mut on_line: impl FnMut(&str)) -> Result<()> {
+/// Ejecuta un proceso cancelable y entrega su stdout línea a línea. Si `on_line`
+/// devuelve un error, el proceso se detiene.
+fn run(
+    mut cmd: Command,
+    cancel: &Cancel,
+    mut on_line: impl FnMut(&str) -> Result<()>,
+) -> Result<()> {
     cancel.check()?;
     let mut child = cmd
         .stdin(Stdio::null())
@@ -132,14 +138,19 @@ fn run(mut cmd: Command, cancel: &Cancel, mut on_line: impl FnMut(&str)) -> Resu
         let _ = stderr.read_to_end(&mut raw);
         String::from_utf8_lossy(&raw).into_owned()
     });
-    for line in BufReader::new(stdout).lines().map_while(|l| l.ok()) {
-        on_line(&line);
-    }
+    let read = BufReader::new(stdout)
+        .lines()
+        .map_while(|line| line.ok())
+        .try_for_each(|line| on_line(&line));
 
-    let child = cancel.child.lock().unwrap().take();
-    let status = child.unwrap().wait();
+    let mut child = cancel.child.lock().unwrap().take().unwrap();
+    if read.is_err() {
+        let _ = child.kill();
+    }
+    let status = child.wait();
     let errors = errors.join().unwrap_or_default();
     cancel.check()?;
+    read?;
     match status {
         Ok(status) if status.success() => Ok(()),
         _ => {
@@ -239,7 +250,11 @@ pub fn probe(input: &Path, cancel: &Cancel) -> Result<VideoInfo> {
         .arg(input);
     let mut json = String::new();
     let not_a_video = || AppError::failed("Eso no parece un video.");
-    run(cmd, cancel, |line| json.push_str(line)).map_err(|e| {
+    run(cmd, cancel, |line| {
+        json.push_str(line);
+        Ok(())
+    })
+    .map_err(|e| {
         if e.code == "cancelled" { e } else { not_a_video() }
     })?;
     let probe: Probe = serde_json::from_str(&json).map_err(|_| not_a_video())?;
@@ -316,6 +331,7 @@ fn measure_duration(input: &Path, video_index: u32, cancel: &Cancel) -> Result<f
         if let Some(us) = line.strip_prefix("out_time_us=").and_then(|v| v.parse::<f64>().ok()) {
             seconds = us / 1e6;
         }
+        Ok(())
     })?;
     if seconds > 0.0 {
         Ok(seconds)
@@ -326,29 +342,21 @@ fn measure_duration(input: &Path, video_index: u32, cancel: &Cancel) -> Result<f
 
 // --------------------------------------------------------------- estrategia
 
-/// Bitrate con el que H.264 se ve bien: 4,5 Mb/s a 1080p30, creciendo menos que
-/// proporcionalmente con la resolución y los fps.
-fn ideal_bitrate(info: &VideoInfo) -> f64 {
-    let pixel_rate = info.width as f64 * info.height as f64 * info.fps.clamp(1.0, 120.0);
-    4_500_000.0 * (pixel_rate / (1920.0 * 1080.0 * 30.0)).powf(0.75)
+/// Parte del original que puede ocupar el resultado, como mucho. Por encima no
+/// compensa tocar el archivo.
+const MAX_SIZE_RATIO: f64 = 0.9;
+
+fn worth_it(original: u64, compressed: u64) -> bool {
+    compressed as f64 <= original as f64 * MAX_SIZE_RATIO
 }
 
-/// Margen sobre el ideal a partir del cual compensa comprimir.
-const WORTH_IT: f64 = 1.25;
-
-/// Bitrate objetivo, o `None` si el video ya está cerca del ideal: volver a
-/// comprimirlo ahorraría poco y le quitaría calidad en cada pasada.
-pub fn target_bitrate(info: &VideoInfo) -> Option<f64> {
-    // Un bit de HEVC/VP9/AV1 rinde más que uno de H.264.
-    let efficiency = match info.codec.as_str() {
-        "hevc" | "vp9" | "av1" => 1.5,
-        _ => 1.0,
-    };
-    let ideal = ideal_bitrate(info);
-    if info.ours || info.video_bitrate * efficiency < ideal * WORTH_IT {
-        return None;
-    }
-    Some(ideal.min(info.video_bitrate * 0.7))
+/// A igual calidad, el hardware es mucho más rápido pero genera archivos de hasta
+/// el doble que libx264. Solo se usa cuando el original pesa claramente más de lo
+/// necesario: el doble de 4,5 Mb/s a 1080p30, creciendo menos que
+/// proporcionalmente con la resolución y los fps.
+fn is_heavy(info: &VideoInfo) -> bool {
+    let pixel_rate = info.width as f64 * info.height as f64 * info.fps.clamp(1.0, 120.0);
+    info.video_bitrate > 9_000_000.0 * (pixel_rate / (1920.0 * 1080.0 * 30.0)).powf(0.75)
 }
 
 /// Que un encoder aparezca en `ffmpeg -encoders` no implica que la máquina
@@ -368,10 +376,9 @@ fn hardware_encoder() -> Option<&'static str> {
     *FOUND.get_or_init(|| HARDWARE_ENCODERS.iter().copied().find(|e| encoder_works(e)))
 }
 
-fn encode_args(info: &VideoInfo, encoder: &str, target: f64) -> Vec<String> {
+fn encode_args(info: &VideoInfo, encoder: &str) -> Vec<String> {
     let mut args: Vec<String> = Vec::new();
     let mut add = |items: &[&str]| args.extend(items.iter().map(|s| s.to_string()));
-    let kbps = |bits: f64| format!("{}k", (bits / 1000.0).round().max(1.0));
 
     add(&["-map", &format!("0:{}", info.video_index)]);
     for (index, ..) in &info.audio {
@@ -382,17 +389,15 @@ fn encode_args(info: &VideoInfo, encoder: &str, target: f64) -> Vec<String> {
     }
 
     add(&["-c:v", encoder]);
-    match encoder {
-        // CRF decide la calidad; `maxrate` garantiza que el archivo adelgace.
-        "libx264" => add(&["-preset", "medium", "-crf", "23", "-maxrate", &kbps(target * 1.2)]),
-        _ => {
-            if encoder == "h264_nvenc" {
-                add(&["-preset", "p5", "-rc", "vbr"]);
-            }
-            add(&["-b:v", &kbps(target), "-maxrate", &kbps(target * 1.5)]);
-        }
-    }
-    add(&["-bufsize", &kbps(target * 2.0), "-profile:v", "high"]);
+    // Todos trabajan a calidad constante, sin límite de bitrate. Los valores del
+    // hardware buscan una calidad parecida a CRF 23.
+    add(match encoder {
+        "h264_videotoolbox" => &["-q:v", "65"],
+        "h264_nvenc" => &["-preset", "p5", "-rc", "vbr", "-cq", "24", "-b:v", "0"],
+        "h264_qsv" => &["-preset", "medium", "-global_quality", "24"],
+        _ => &["-preset", "medium", "-crf", "23"],
+    });
+    add(&["-profile:v", "high"]);
     // H.264 4:2:0 exige dimensiones pares.
     add(&["-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p"]);
 
@@ -415,7 +420,7 @@ pub struct Progress {
     /// De 0 a 1.
     pub progress: f64,
     pub original_size: u64,
-    pub estimated_or_final_size: u64,
+    pub estimated_or_final_size: Option<u64>,
     pub encoder: String,
     pub eta_seconds: Option<f64>,
 }
@@ -437,7 +442,9 @@ pub fn compress(
     mut on_progress: impl FnMut(Progress),
 ) -> Result<Compressed> {
     let info = probe(input, cancel)?;
-    let target = target_bitrate(&info).ok_or_else(AppError::already_light)?;
+    if info.ours {
+        return Err(AppError::already_light());
+    }
 
     // Pase lo que pase por debajo (incluido repetir con otro encoder), la barra
     // nunca retrocede.
@@ -448,27 +455,33 @@ pub fn compress(
         on_progress(event);
     };
 
-    let mut encoder = hardware_encoder().unwrap_or(SOFTWARE_ENCODER);
-    let mut result = encode(input, output, &info, encoder, target, cancel, &mut on_progress);
-    // El hardware puede rechazar un video concreto (p. ej. resolución enorme).
-    if result.is_err() && encoder != SOFTWARE_ENCODER && !cancel.is_cancelled() {
-        encoder = SOFTWARE_ENCODER;
-        result = encode(input, output, &info, encoder, target, cancel, &mut on_progress);
-    }
-    let checked = result.and_then(|()| verify(output, &info, cancel));
-    match checked {
-        Ok(final_size) => Ok(Compressed {
-            original_path: input.to_string_lossy().into_owned(),
-            temp_path: output.to_string_lossy().into_owned(),
-            original_size: info.size,
-            final_size,
-            encoder: encoder.into(),
-        }),
-        Err(e) => {
-            let _ = fs::remove_file(output);
-            Err(e)
+    let hardware = if is_heavy(&info) { hardware_encoder() } else { None };
+    let mut last_error = AppError::no_gain();
+    // libx264 es también la segunda oportunidad si el hardware rechaza el video
+    // (p. ej. por una resolución enorme) o no consigue ahorro suficiente.
+    for encoder in hardware.into_iter().chain([SOFTWARE_ENCODER]) {
+        let result = encode(input, output, &info, encoder, cancel, &mut on_progress)
+            .and_then(|()| verify(output, &info, cancel));
+        match result {
+            Ok(final_size) => {
+                return Ok(Compressed {
+                    original_path: input.to_string_lossy().into_owned(),
+                    temp_path: output.to_string_lossy().into_owned(),
+                    original_size: info.size,
+                    final_size,
+                    encoder: encoder.into(),
+                })
+            }
+            Err(e) => {
+                let _ = fs::remove_file(output);
+                last_error = e;
+            }
+        }
+        if cancel.is_cancelled() {
+            break;
         }
     }
+    Err(last_error)
 }
 
 fn encode(
@@ -476,19 +489,16 @@ fn encode(
     output: &Path,
     info: &VideoInfo,
     encoder: &str,
-    target: f64,
     cancel: &Cancel,
     on_progress: &mut impl FnMut(Progress),
 ) -> Result<()> {
     let mut cmd = command("ffmpeg")?;
     cmd.args(["-v", "error", "-nostdin", "-y", "-i"])
         .arg(input)
-        .args(encode_args(info, encoder, target))
+        .args(encode_args(info, encoder))
         .args(["-progress", "pipe:1", "-stats_period", "0.25"])
         .arg(OsString::from(output));
 
-    let audio: f64 = info.audio.iter().map(|a| a.2.min(160_000.0)).sum();
-    let guess = (target + audio) * info.duration / 8.0;
     let started = Instant::now();
     let (mut frames, mut seconds, mut written) = (0.0_f64, 0.0_f64, 0.0_f64);
     let mut report = |frames: f64, seconds: f64, written: f64| {
@@ -500,24 +510,33 @@ fn encode(
             None => seconds / info.duration,
         }
         .clamp(0.0, 1.0);
-        // Al principio lo escrito dice poco del total: se usa el cálculo previo.
-        let estimate = if progress > 0.1 { written / progress } else { guess };
         on_progress(Progress {
             progress,
             original_size: info.size,
-            estimated_or_final_size: estimate as u64,
+            // Al principio lo escrito dice poco del total.
+            estimated_or_final_size: (progress > 0.05).then(|| (written / progress) as u64),
             encoder: encoder.into(),
             eta_seconds: (progress > 0.02)
                 .then(|| started.elapsed().as_secs_f64() * (1.0 - progress) / progress),
         });
     };
     report(0.0, 0.0, 0.0);
-    run(cmd, cancel, |line| match line.split_once('=') {
-        Some(("frame", v)) => frames = v.trim().parse().unwrap_or(frames),
-        Some(("out_time_us", v)) => seconds = v.trim().parse().map_or(seconds, |us: f64| us / 1e6),
-        Some(("total_size", v)) => written = v.trim().parse().unwrap_or(written),
-        Some(("progress", _)) => report(frames, seconds, written),
-        _ => {}
+    run(cmd, cancel, |line| {
+        match line.split_once('=') {
+            Some(("frame", v)) => frames = v.trim().parse().unwrap_or(frames),
+            Some(("out_time_us", v)) => {
+                seconds = v.trim().parse().map_or(seconds, |us: f64| us / 1e6)
+            }
+            Some(("total_size", v)) => written = v.trim().parse().unwrap_or(written),
+            Some(("progress", _)) => report(frames, seconds, written),
+            _ => {}
+        }
+        // Lo escrito solo crece: si ya no hay ahorro posible, no se sigue.
+        if worth_it(info.size, written as u64) {
+            Ok(())
+        } else {
+            Err(AppError::no_gain())
+        }
     })
 }
 
@@ -530,8 +549,8 @@ fn verify(output: &Path, original: &VideoInfo, cancel: &Cancel) -> Result<u64> {
             "El resultado salió incompleto; puede que el original esté dañado. No se ha tocado nada.",
         ));
     }
-    if result.size >= original.size {
-        return Err(AppError::already_light());
+    if !worth_it(original.size, result.size) {
+        return Err(AppError::no_gain());
     }
     Ok(result.size)
 }
@@ -558,23 +577,18 @@ mod tests {
     }
 
     #[test]
-    fn heavy_video_gets_the_ideal_bitrate() {
-        let target = target_bitrate(&info("h264", 1920, 1080, 50.0)).unwrap();
-        assert_eq!(target.round(), 4_500_000.0);
+    fn hardware_is_only_for_clearly_heavy_videos() {
+        assert!(is_heavy(&info("h264", 1920, 1080, 20.0)));
+        assert!(!is_heavy(&info("h264", 1920, 1080, 4.0)));
+        // Lo que es mucho a 1080p es poco a 4K.
+        assert!(!is_heavy(&info("h264", 3840, 2160, 20.0)));
     }
 
     #[test]
-    fn target_is_always_below_the_source() {
-        let target = target_bitrate(&info("h264", 1920, 1080, 6.0)).unwrap();
-        assert!(target < 4.5e6);
-    }
-
-    #[test]
-    fn light_video_is_left_alone() {
-        assert!(target_bitrate(&info("h264", 1920, 1080, 1.0)).is_none());
-        // El mismo bitrate en HEVC equivale a más calidad.
-        assert!(target_bitrate(&info("h264", 1920, 1080, 4.5)).is_none());
-        assert!(target_bitrate(&info("hevc", 1920, 1080, 4.5)).is_some());
+    fn at_least_ten_percent_must_be_saved() {
+        assert!(worth_it(1000, 900));
+        assert!(!worth_it(1000, 901));
+        assert!(!worth_it(1000, 1200));
     }
 
     #[test]
@@ -600,7 +614,7 @@ mod tests {
         let status = command("ffmpeg")
             .unwrap()
             .args(["-v", "error", "-f", "lavfi", "-i"])
-            .arg("testsrc2=s=1280x720:r=30:d=4,noise=alls=40:allf=t")
+            .arg("testsrc2=s=1280x720:r=30:d=4,noise=alls=10:allf=t")
             .args(["-f", "lavfi", "-i", "sine=d=4", "-c:v", "mpeg4", "-b:v", "25M", "-c:a", "aac"])
             .arg(&input)
             .status()
@@ -610,7 +624,7 @@ mod tests {
         let cancel = Cancel::default();
         let info = probe(&input, &cancel).unwrap();
         let mut seen = Vec::new();
-        encode(&input, &output, &info, SOFTWARE_ENCODER, 2.4e6, &cancel, &mut |p| {
+        encode(&input, &output, &info, SOFTWARE_ENCODER, &cancel, &mut |p| {
             seen.push(p.progress)
         })
         .unwrap();

@@ -7,7 +7,7 @@ type State = "idle" | "working" | "done" | "saved";
 interface Progress {
   progress: number;
   original_size: number;
-  estimated_or_final_size: number;
+  estimated_or_final_size: number | null;
   encoder: string;
   eta_seconds: number | null;
 }
@@ -21,7 +21,7 @@ interface Compressed {
 }
 
 interface AppError {
-  code: "failed" | "cancelled" | "already_light";
+  code: "failed" | "cancelled" | "already_light" | "no_gain";
   message: string;
 }
 
@@ -33,7 +33,8 @@ const copy = $<HTMLButtonElement>("copy");
 const details = $("details");
 
 const SAVED_FEEDBACK_MS = 2100;
-const SMALLEST_BLOCK = 0.5;
+/** Igual que `--size` en el estado terminado de styles.css. */
+const SMALLEST_TAPE = 0.56;
 
 let state: State = "idle";
 let result: Compressed | null = null;
@@ -74,6 +75,7 @@ function show(next: State, title: string, subtitle = "") {
   document.body.dataset.state = next;
   document.body.classList.remove("dragging");
   document.body.style.removeProperty("--size");
+  document.body.style.removeProperty("--progress");
   $("title").textContent = title;
   $("subtitle").textContent = subtitle;
   $("working").hidden = next !== "working";
@@ -84,11 +86,13 @@ const showIdle = (message = "") => show("idle", "Arrastra un video", message);
 
 function showProgress(p: Progress) {
   if (state !== "working") return;
-  // El bloque encoge con el avance: se nota que progresa sin enseñar cifras.
-  const size = 1 - p.progress * (1 - SMALLEST_BLOCK);
-  document.body.style.setProperty("--size", size.toFixed(3));
+  // El medidor de la base se llena y el casete encoge, sin enseñar cifras.
+  document.body.style.setProperty("--progress", p.progress.toFixed(4));
+  document.body.style.setProperty("--size", (1 - p.progress * (1 - SMALLEST_TAPE)).toFixed(3));
+  $("meter").ariaValueNow = String(Math.round(p.progress * 100));
   $("d-original").textContent = formatSize(p.original_size);
-  $("d-final").textContent = formatSize(p.estimated_or_final_size);
+  $("d-final").textContent = 
+    p.estimated_or_final_size === null ? "Calculando…" : formatSize(p.estimated_or_final_size);
   $("d-progress").textContent = percent.format(p.progress);
   $("d-encoder").textContent = p.encoder;
   $("d-eta").textContent = formatTime(p.eta_seconds);
@@ -103,8 +107,9 @@ async function start(inputPath: string) {
   for (const id of ["d-original", "d-final", "d-progress", "d-encoder", "d-eta"]) {
     $(id).textContent = "–";
   }
+  $("meter").ariaValueNow = "0";
   cancel.disabled = false;
-  show("working", "Aplastando…");
+  show("working", "Comprimiendo…");
   try {
     result = await invoke<Compressed>("compress_video", { inputPath });
     // Cancelaron justo cuando terminaba: el temporal ya no existe.

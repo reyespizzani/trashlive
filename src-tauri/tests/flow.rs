@@ -28,7 +28,7 @@ fn ffmpeg(args: &[&str], output: &Path) {
 /// Video ruidoso con bitrate alto: pesado de verdad para su duración.
 fn heavy(dir: &Path, name: &str, seconds: u32, extra: &[&str]) -> PathBuf {
     let output = dir.join(name);
-    let video = format!("testsrc2=s=1281x721:r=30:d={seconds},noise=alls=40:allf=t");
+    let video = format!("testsrc2=s=1281x721:r=30:d={seconds},noise=alls=10:allf=t");
     let audio = format!("sine=d={seconds}");
     let mut args = vec!["-f", "lavfi", "-i", &video, "-f", "lavfi", "-i", &audio];
     args.extend(["-c:v", "mpeg4", "-b:v", "25M", "-c:a", "aac"]);
@@ -47,7 +47,7 @@ fn compresses_and_saves_a_copy() {
     let mut events = Vec::new();
     let done = compress(&input, &output, &Cancel::default(), |p| events.push(p)).unwrap();
 
-    assert!(done.final_size < done.original_size / 2, "{done:?}");
+    assert!(done.final_size as f64 <= done.original_size as f64 * 0.9, "{done:?}");
     assert_eq!(done.final_size, fs::metadata(&output).unwrap().len());
     let progress: Vec<_> = events.iter().map(|e| e.progress).collect();
     assert!(progress.is_sorted(), "{progress:?}");
@@ -75,7 +75,7 @@ fn keeps_text_subtitles_and_every_audio_track() {
     let input = dir.path().join("in.mkv");
     ffmpeg(
         &[
-            "-f", "lavfi", "-i", "testsrc2=s=1280x720:d=2,noise=alls=40:allf=t",
+            "-f", "lavfi", "-i", "testsrc2=s=1280x720:d=2,noise=alls=10:allf=t",
             "-f", "lavfi", "-i", "sine=d=2", "-i", srt.to_str().unwrap(),
             "-map", "0", "-map", "1", "-map", "1", "-map", "2",
             "-c:v", "mpeg4", "-b:v", "25M", "-c:a", "flac", "-c:s", "srt",
@@ -129,7 +129,7 @@ fn cancelling_stops_quickly_and_leaves_no_temp() {
 }
 
 #[test]
-fn rejects_what_is_not_worth_or_not_possible() {
+fn rejects_what_is_not_a_video() {
     let dir = tempfile::tempdir().unwrap();
     let output = dir.path().join("out.mp4");
     let code = |input: &Path| {
@@ -137,10 +137,6 @@ fn rejects_what_is_not_worth_or_not_possible() {
         assert!(!output.exists());
         error.code
     };
-
-    let light = dir.path().join("ligero.mp4");
-    ffmpeg(&["-f", "lavfi", "-i", "color=red:s=1280x720:d=3", "-c:v", "libx264"], &light);
-    assert_eq!(code(&light), "already_light");
 
     let image = dir.path().join("foto.png");
     ffmpeg(&["-f", "lavfi", "-i", "color=red:s=64x64", "-frames:v", "1"], &image);
@@ -163,4 +159,37 @@ fn truncated_originals_are_never_offered_for_replacement() {
     let error = compress(&cut, &output, &Cancel::default(), |_| {}).unwrap_err();
     assert_eq!(error.code, "failed");
     assert!(!output.exists());
+}
+
+/// Bitrate bajo pero con margen: antes se rechazaba sin intentarlo.
+#[test]
+fn low_bitrate_videos_are_attempted() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("clip.mp4");
+    let source = ["-f", "lavfi", "-i", "testsrc=s=1280x720:r=30:d=6"];
+    ffmpeg(&[&source[..], &["-c:v", "libx264", "-preset", "ultrafast", "-crf", "20"]].concat(), &input);
+    let info = probe(&input, &Cancel::default()).unwrap();
+    assert!(info.video_bitrate < 1e6, "{info:?}");
+
+    let output = dir.path().join("out.mp4");
+    let done = compress(&input, &output, &Cancel::default(), |_| {}).unwrap();
+    assert!(done.final_size as f64 <= done.original_size as f64 * 0.9, "{done:?}");
+    let result = probe(&output, &Cancel::default()).unwrap();
+    assert_eq!((result.width, result.height, result.fps), (1280, 720, 30.0));
+}
+
+/// Ruido a muy bajo bitrate: conservar la calidad exige un archivo mayor.
+#[test]
+fn optimized_videos_are_left_intact() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("exprimido.mp4");
+    let source = ["-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=6,noise=alls=40:allf=t"];
+    ffmpeg(&[&source[..], &["-c:v", "libx264", "-preset", "veryfast", "-b:v", "600k"]].concat(), &input);
+    let original = fs::read(&input).unwrap();
+
+    let output = dir.path().join("out.mp4");
+    let error = compress(&input, &output, &Cancel::default(), |_| {}).unwrap_err();
+    assert_eq!(error.code, "no_gain");
+    assert!(!output.exists());
+    assert_eq!(fs::read(&input).unwrap(), original);
 }

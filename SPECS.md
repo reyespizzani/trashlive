@@ -7,12 +7,14 @@ ajustes, cola ni biblioteca. Un video cada vez y dos salidas posibles.
 
 ## Flujo de usuario
 
-1. **Reposo.** La prensa espera con un hueco vacío. "Arrastra un video".
-2. **Comprimiendo.** La prensa aplasta el bloque, que encoge a medida que avanza.
-   Hay dos acciones discretas: `Mostrar detalles` y `Cancelar`.
-3. **Terminado.** El bloque queda pequeño y contento. Se ve cuánto adelgazó y dos
-   botones: **Reemplazar** y **Guardar copia**. Tras elegir, un mensaje breve y
-   vuelta al reposo.
+1. **Reposo.** La prensa espera levantada sobre un marco que respira. Al pasar por
+   encima se ilumina, y al arrastrar un archivo se vuelve ámbar.
+2. **Comprimiendo.** La prensa aplasta un casete de video, que encoge a medida que
+   avanza. El progreso se ve en el medidor de la base. Hay dos acciones discretas:
+   `Mostrar detalles` y `Cancelar`.
+3. **Terminado.** La prensa se levanta, luz y medidor pasan a verde y se ve cuánto
+   adelgazó, con dos botones: **Reemplazar** y **Guardar copia**. Tras elegir, un
+   mensaje breve y vuelta al reposo.
 
 Los errores aparecen como texto bajo el título, en reposo o junto a los botones si
 falla el guardado, para poder reintentar.
@@ -58,11 +60,12 @@ Frontend (index.html + src/)          Backend (src-tauri/src/)
 | `take_pending_file()` | Entrega el video recibido por argumento o por el Dock |
 
 Evento `compression-progress`: `progress` (0 a 1), `original_size`,
-`estimated_or_final_size`, `encoder` y `eta_seconds`. `progress` nunca retrocede y se
-mide en fotogramas, porque el tiempo que informa FFmpeg puede ser el del audio.
+`estimated_or_final_size` (nulo hasta tener datos), `encoder` y `eta_seconds`.
+`progress` nunca retrocede y se mide en fotogramas, porque el tiempo que informa
+FFmpeg puede ser el del audio.
 
-Errores: `{ code, message }`, con `code` igual a `failed`, `cancelled` o
-`already_light`.
+Errores: `{ code, message }`, con `code` igual a `failed`, `cancelled`,
+`already_light` (ya lo comprimió Trashlive) o `no_gain` (no se ahorra lo suficiente).
 
 ## Compresión
 
@@ -74,21 +77,26 @@ Errores: `{ code, message }`, con `code` igual a `failed`, `cancelled` o
 | Windows | `h264_nvenc`, `h264_qsv`, `libx264` |
 
 Que FFmpeg liste un encoder no significa que el equipo tenga ese hardware, así que
-la primera vez se codifican unos fotogramas de prueba. Si el hardware falla con un
-video concreto, se repite con `libx264`.
+la primera vez se codifican unos fotogramas de prueba.
+
+El hardware es más rápido, pero a la misma calidad genera archivos de hasta el doble.
+Por eso solo se usa con videos claramente pesados: más de 9 Mb/s a 1080p30, creciendo
+con `(píxeles × fps)^0,75`. El resto va directo a `libx264`, que también es la segunda
+oportunidad si el hardware falla o no ahorra lo suficiente.
 
 ### Calidad
 
-- El bitrate ideal son 4,5 Mb/s a 1080p30 y crece con `(píxeles × fps)^0,75`.
-- El objetivo es el menor entre ese ideal y el 70 % del bitrate original.
-- `libx264` usa CRF 23 con ese objetivo como techo aproximado.
+- Calidad constante, sin objetivo ni techo de bitrate: `libx264` con CRF 23 y valores
+  parecidos en hardware (`-q:v 65` en VideoToolbox, `-cq 24` en NVENC y
+  `-global_quality 24` en QSV).
 - La resolución y los fps no cambian. "Reemplazar" no debe quitar resolución sin
   avisar.
-- Si el original no supera el ideal en al menos un 25 %, o el resultado no pesa
-  menos, se avisa de que el video ya es ligero y no se ofrece nada. HEVC, VP9 y AV1
-  cuentan 1,5 veces su bitrate porque comprimen mejor.
-- Los resultados llevan `Trashlive` como nombre de la pista de video. Así la app los
-  reconoce y no los degrada con otra pasada.
+- **Entrada:** solo se rechaza sin intentarlo un video que ya comprimió Trashlive. Se
+  reconoce porque su pista de video se llama `Trashlive`, y así no se degrada en cada
+  pasada.
+- **Salida:** el resultado debe pesar al menos un 10 % menos. Si no, se descarta, el
+  original queda intacto y se explica. FFmpeg se detiene en cuanto lo escrito supera
+  ese límite, sin esperar al final.
 
 ### Qué se conserva
 
@@ -129,11 +137,14 @@ sin ese permiso, aunque el Finder puede no ofrecer "Volver a poner".
 ## Decisiones de UX
 
 - Cero ajustes técnicos. Los números van detrás de `Mostrar detalles`.
-- El avance se nota porque el bloque encoge, sin cifras.
+- El avance se nota en el medidor de la base y en el casete que encoge, sin cifras.
 - Exactamente dos botones al final. `Esc` descarta el resultado sin tocar el
   original; cerrar la ventana hace lo mismo.
-- Con "Reducir movimiento" activado, la animación se sustituye por un pulso suave.
-- Modo claro y oscuro según el sistema.
+- Con "Reducir movimiento" activado, la prensa se queda quieta y solo avanza el medidor.
+- Paleta única oscura en todos los sistemas: el metal de la prensa está pensado para
+  ese fondo.
+- Todo es SVG y CSS, sin imágenes ni filtros. Placa y casete comparten curvas de
+  animación mientras se tocan, para no separarse ni solaparse.
 - macOS siempre muestra una barra de menú, así que se deja un único menú mínimo. En
   Windows no hay ninguno.
 
