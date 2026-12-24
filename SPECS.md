@@ -136,16 +136,30 @@ sin ese permiso, aunque el Finder puede no ofrecer "Volver a poner".
 - macOS siempre muestra una barra de menú, así que se deja un único menú mínimo. En
   Windows no hay ninguno.
 
+## Distribución
+
+- **FFmpeg como sidecar.** Los instaladores llevan `ffmpeg` y `ffprobe` junto al
+  ejecutable. La app busca primero ahí y después en el PATH, así que en desarrollo
+  basta con tener FFmpeg instalado.
+- **Configuración aparte.** `externalBin` está en `tauri.release.conf.json` y no en
+  `tauri.conf.json`, porque Tauri no compila si faltan los binarios: `tauri dev` y
+  `cargo test` obligarían a descargarlos.
+- **Binarios fijados.** `scripts/fetch-ffmpeg.mjs` fija versión y SHA-256, y falla si
+  algo no coincide. No se suben al repositorio.
+- **CI.** Un tag `v*` prueba y compila en macOS y Windows, y deja un borrador de
+  release. Es borrador para no publicar una versión a medias si un sistema falla.
+- **Firma.** En macOS la app lleva firma ad-hoc, sin identidad. No evita el aviso de
+  Gatekeeper, pero sin ella Apple Silicon daría la app descargada por dañada.
+- **Licencia.** Ese FFmpeg es GPL v3. Se ejecuta como proceso aparte y se incluyen la
+  licencia y el origen del código.
+
 ## Limitaciones actuales
 
-- FFmpeg debe estar instalado. En macOS se busca también en las rutas de Homebrew y
-  MacPorts, porque las apps abiertas desde el Finder no heredan el PATH.
+- No hay versión para Mac con Intel ni para Windows en ARM.
 - El HDR pasa a 8 bits sin conversión de tono; el HDR10 puede verse apagado.
 - Los subtítulos de imagen (PGS, VobSub) se pierden al no caber en MP4.
 
 ## Siguientes pasos
 
-- Empaquetar FFmpeg como sidecar. Atención a la licencia: una compilación con
-  `libx264` es GPL.
-- Firma y notarización.
+- Certificados de firma en Windows, y firma y notarización en macOS.
 - `h264_amf` para tarjetas AMD en Windows; hoy usan `libx264`.

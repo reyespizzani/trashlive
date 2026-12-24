@@ -65,8 +65,10 @@ impl Cancel {
     }
 }
 
+/// La app instalada trae ffmpeg y ffprobe junto a su ejecutable (sidecar), con
+/// la versión que se ha probado. En desarrollo no están y se usan los del PATH.
 fn find_tool(name: &str) -> Result<PathBuf> {
-    let file = format!("{name}{}", env::consts::EXE_SUFFIX);
+    let sidecar = env::current_exe().ok().and_then(|exe| Some(exe.parent()?.to_path_buf()));
     let path = env::var_os("PATH").unwrap_or_default();
     // Las apps abiertas desde el Finder no heredan el PATH del shell, así que
     // hay que mirar también donde instalan Homebrew y MacPorts.
@@ -75,16 +77,22 @@ fn find_tool(name: &str) -> Result<PathBuf> {
     } else {
         &[]
     };
-    env::split_paths(&path)
-        .chain(extra.iter().map(PathBuf::from))
-        .filter(|dir| dir.is_absolute())
+    let dirs = sidecar
+        .into_iter()
+        .chain(env::split_paths(&path))
+        .chain(extra.iter().map(PathBuf::from));
+    find_in(dirs, name).ok_or_else(|| {
+        AppError::failed(format!(
+            "Falta {name}. Reinstala Trashlive o instala FFmpeg."
+        ))
+    })
+}
+
+fn find_in(dirs: impl Iterator<Item = PathBuf>, name: &str) -> Option<PathBuf> {
+    let file = format!("{name}{}", env::consts::EXE_SUFFIX);
+    dirs.filter(|dir| dir.is_absolute())
         .map(|dir| dir.join(&file))
         .find(|candidate| candidate.is_file())
-        .ok_or_else(|| {
-            AppError::failed(format!(
-                "Falta {name}. Instala FFmpeg y vuelve a intentarlo."
-            ))
-        })
 }
 
 fn command(tool: &str) -> Result<Command> {
@@ -544,6 +552,20 @@ mod tests {
         // El mismo bitrate en HEVC equivale a más calidad.
         assert!(target_bitrate(&info("h264", 1920, 1080, 4.5)).is_none());
         assert!(target_bitrate(&info("hevc", 1920, 1080, 4.5)).is_some());
+    }
+
+    #[test]
+    fn sidecar_wins_and_path_is_the_fallback() {
+        let sidecar = tempfile::tempdir().unwrap();
+        let path = tempfile::tempdir().unwrap();
+        let dirs = || [sidecar.path().to_path_buf(), path.path().to_path_buf()].into_iter();
+        let file = format!("ffmpeg{}", env::consts::EXE_SUFFIX);
+
+        assert_eq!(find_in(dirs(), "ffmpeg"), None);
+        fs::write(path.path().join(&file), "").unwrap();
+        assert_eq!(find_in(dirs(), "ffmpeg"), Some(path.path().join(&file)));
+        fs::write(sidecar.path().join(&file), "").unwrap();
+        assert_eq!(find_in(dirs(), "ffmpeg"), Some(sidecar.path().join(&file)));
     }
 
     #[test]

@@ -10,6 +10,8 @@ CLAUDE.local.md
 target/
 src-tauri/target/
 src-tauri/gen/
+# FFmpeg descargado por scripts/fetch-ffmpeg.mjs
+src-tauri/binaries/
 dist/
 build/
 *.app
